@@ -55,7 +55,14 @@ jobs:
                  "$1" -o "$2"
           }
 
-          fetch_to "$SRC/?action=manifest" dl/manifest.json
+          # 主源整体不可达（2026-11-28 实测：TCP 能连，但 TLS/HTTP 完全不响应 -> 服务器用户态卡死）。
+          # 这种情况重试也没用，而且镜像里的数据仍然有效 —— 不把整批任务判失败：
+          # 打 warning 后退出，由后面的「陈旧度守卫」决定到底要不要真的报错。
+          if ! fetch_to "$SRC/?action=manifest" dl/manifest.json; then
+            echo "::warning::主源不可达（$SRC），本轮跳过镜像同步；镜像保持上一版"
+            echo "SOURCE_DOWN=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
           fetch_to "$SRC/?action=keybox"   dl/keybox.xml
           fetch_to "$SRC/?action=packages" dl/packages.json
           # update.json 是 KSU 标准的更新描述（module.prop 的 updateJson 指向它）。
@@ -98,12 +105,38 @@ jobs:
           jq --arg rel "$REL" '.modules |= with_entries(.value.url = ($rel + "/" + .key))' \
              dl/packages.json > mirror/packages.json
 
+      - name: 主源不可用时的陈旧度守卫
+        if: env.SOURCE_DOWN == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # 主源短时挂掉不报警（上面已有 warning），但镜像不能无限期停在旧数据上。
+          # 阈值 7 天：超过说明主源真的没人管了，必须红 —— 否则客户端会一直拿到
+          # 「看起来最新、其实是上个月」的清单，比直接报错更危险。
+          LAST=$(gh api "repos/${GITHUB_REPOSITORY}/commits?sha=mirror-data&per_page=1" --jq '.[0].commit.committer.date' 2>/dev/null || echo "")
+          if [ -z "$LAST" ]; then
+            echo "::error::主源不可达，且读不到 mirror-data 的最后提交时间"
+            exit 1
+          fi
+          LAST_TS=$(date -u -d "$LAST" +%s)
+          NOW_TS=$(date -u +%s)
+          DAYS=$(( (NOW_TS - LAST_TS) / 86400 ))
+          echo "mirror-data 最后更新：$LAST（$DAYS 天前）"
+          if [ "$DAYS" -ge 7 ]; then
+            echo "::error::主源不可达，且镜像已 $DAYS 天未更新（阈值 7 天）—— 请检查服务器"
+            exit 1
+          fi
+          echo "::notice::主源不可达，镜像为 $DAYS 天前的数据（7 天阈值内），本轮仅告警"
+
       - name: 上传组件包到 mirror release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ -d dl ] || exit 0
+          # 主源不可达时 dl/ 是空的（上个步骤已 warning 退出），没有东西可传
+          [ -s dl/manifest.json ] || { echo "本轮无新数据（主源不可达），跳过上传"; exit 0; }
           gh release create mirror --title "数据镜像" \
             --notes "由 mirror.yml 自动维护的已签名组件镜像；客户端验签后使用。" 2>/dev/null || true
           for f in dl/*.zip dl/*.apk; do
@@ -118,6 +151,8 @@ jobs:
         run: |
           set -euo pipefail
           [ -d mirror ] || exit 0
+          # 同上：主源不可达时 mirror/ 是空的，别去 cp 不存在的文件
+          [ -s mirror/manifest.json ] || { echo "本轮无新数据（主源不可达），跳过提交"; exit 0; }
           rm -rf mirror-repo
           if git clone --depth 1 --branch mirror-data "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mirror-repo 2>/dev/null; then
             :
