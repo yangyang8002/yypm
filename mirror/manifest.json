@@ -3,7 +3,7 @@
   "version_code": 294,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-01 10:35:57",
+    "updated_at": "2026-12-02 04:30:39",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,9 +13,9 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-01 10:35:57",
+      "checked_at": "2026-12-02 04:30:39",
       "min_not_after": "2040-04-08",
-      "days_remaining": 4876,
+      "days_remaining": 4875,
       "cert_count": 6,
       "serial_count": 5,
       "serials": [
@@ -112,13 +112,21 @@
         }
       ]
     },
-    "fallbacks": [],
+    "fallbacks": [
+      {
+        "source": "keyboxhub/keybox_a01fd244f6",
+        "sha256": "ad3e8b95b3c6894181352adf64e6670fe5eb1b447cc1dc2467827b1b9085571e",
+        "size": 12762,
+        "days_remaining": 1394,
+        "min_not_after": "2030-09-27"
+      }
+    ],
     "revocation": {
-      "source": "purainity(缓存)",
-      "count": 517,
+      "source": "kimmyxyc(缓存)",
+      "count": 413,
       "fresh": true,
-      "fetched_at": 1796050808,
-      "checked": 517,
+      "fetched_at": 1796139022,
+      "checked": 413,
       "tried": []
     },
     "signature": "VecuiNmqbIvInAf+8pM4KF+bHyyL8S4tO82UbODg7cVHJ9ss01NNXh+gL7Jo3x/L8giSv3i1+BvUuOSLfsu7Bw==",
@@ -131,13 +139,13 @@
     "signature": "GLnk9pWwEPQhixu0y8jnVIS+dOi35yQ1chw9/YXtiJ/AJfDv+juX/YFG1wdpgyMNHmhWIYJamzz8dS0Fi06cCQ=="
   },
   "server": {
-    "updated_at": "2026-12-01 10:35:57",
-    "revoked_count": 517,
+    "updated_at": "2026-12-02 04:30:39",
+    "revoked_count": 413,
     "sources": [
       {
         "source": "yurikey",
         "ok": false,
-        "why": "下载失败"
+        "why": "没有一条完整的有效证书链"
       },
       {
         "source": "integritybox",
@@ -150,9 +158,9 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub",
-        "ok": false,
-        "why": "目录取样失败"
+        "source": "keyboxhub/keybox_a01fd244f6",
+        "ok": true,
+        "why": ""
       },
       {
         "source": "keyboxstatus",
@@ -161,6 +169,6 @@
       }
     ],
     "candidate_count": 5,
-    "valid_count": 0
+    "valid_count": 1
   }
 }
