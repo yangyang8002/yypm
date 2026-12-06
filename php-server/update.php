@@ -214,7 +214,34 @@ if ($pinned !== null) {
     // 但 chosen 固定为 pinned，不再被择优覆盖。
     $chosen = $pinned;
     echo "{$ts} 选中源: pinned（人工固定 keybox，优先级 0，剩余 {$pinned['validity']['days_remaining']} 天）\n";
-    $pool = $valid;   // 固定期间所有有效上游候选都降级为备用池
+    // 固定期间：所有有效上游候选都降级为备用池。
+    //
+    // v2.8.16 修：pinned 不在 $candidates 里，$valid 只含上游候选 —— 但固定期间
+    // 上游经常全部失败（实测 yurikey/integritybox/megatron/keyboxhub 四个源同时
+    // "下载失败"），于是 fallbacks 恒为空数组，"备用源" 在客户端永远显示「无」。
+    // 兜底：没有可用上游候选时，把上一轮写进 manifest 的 fallbacks 继承下来
+    // （它们当初都是验签通过的有效 keybox，比空着强）。
+    $pool = $valid;
+    if (empty($pool) && is_file($manifest)) {
+        $prev = json_decode((string)@file_get_contents($manifest), true);
+        $prevFb = $prev['keybox']['fallbacks'] ?? [];
+        if (is_array($prevFb) && !empty($prevFb)) {
+            $pool = [];
+            foreach ($prevFb as $pf) {
+                if (empty($pf['sha256']) || $pf['sha256'] === $pinned['sha256']) continue;
+                $pool[] = [
+                    'name'     => (string)($pf['source'] ?? 'previous'),
+                    'sha256'   => (string)$pf['sha256'],
+                    'keybox'   => '',
+                    'validity' => [
+                        'days_remaining' => $pf['days_remaining'] ?? null,
+                        'min_not_after'  => $pf['min_not_after'] ?? '',
+                    ],
+                ];
+            }
+            echo "{$ts} 上游无可用候选，沿用上一轮备用池（" . count($pool) . " 个）\n";
+        }
+    }
 } elseif (!empty($valid)) {
     $chosen = $valid[0];
     echo "{$ts} 选中源: {$chosen['name']}（优先级 {$chosen['priority']}，剩余 {$chosen['validity']['days_remaining']} 天）\n";
@@ -247,7 +274,7 @@ if ($chosen === null) {
     $sourceName = '(保留上一份)';
     echo "{$ts} 保留的这份有效性：{$recheck['level']}"
         . (empty($recheck['reasons']) ? '' : '，原因：' . implode('；', $recheck['reasons'])) . "\n";
-    write_manifest($cfg, $dataDir, $manifest, $sourceName, $keybox, $sha256, $recheck, $fallbacks, $candidates, $revoked, $modVer, $modVc);
+    write_manifest($cfg, $dataDir, $manifest, $sourceName, $keybox, $sha256, $recheck, $fallbacks, $candidates, $revoked, $modVer, $modVc, $pinned);
     build_package_manifest($cfg);
     exit(0);
 }
@@ -260,7 +287,7 @@ $recheck = $chosen['validity'];
 write_pool_snapshot($poolDir, $chosen, $candidates, $revoked);
 
 echo "{$ts} 完成。keybox={$keyboxFile} sha256={$chosen['sha256']}\n";
-write_manifest($cfg, $dataDir, $manifest, $chosen['name'], $chosen['keybox'], $chosen['sha256'], $recheck, $fallbacks, $candidates, $revoked, $modVer, $modVc);
+write_manifest($cfg, $dataDir, $manifest, $chosen['name'], $chosen['keybox'], $chosen['sha256'], $recheck, $fallbacks, $candidates, $revoked, $modVer, $modVc, $pinned);
 build_package_manifest($cfg);
 
 // ============================================================
@@ -274,7 +301,8 @@ build_package_manifest($cfg);
  */
 function write_manifest(array $cfg, string $dataDir, string $manifestFile, string $sourceName,
                         string $keybox, string $sha256, array $validity, array $fallbacks,
-                        array $candidates, array $revoked, string $modVer, int $modVc): void {
+                        array $candidates, array $revoked, string $modVer, int $modVc,
+                        ?array $pinned = null): void {
     $entry = [
         'updated_at' => date('Y-m-d H:i:s'),
         'source'     => $sourceName,
@@ -364,12 +392,19 @@ function write_manifest(array $cfg, string $dataDir, string $manifestFile, strin
         $payload['module'] = $modEntry;
     }
 
+    // v2.8.16：valid_count 原来只数 $candidates（上游候选），人工固定的 pinned
+    // 不在其中 —— 固定期间上游全挂时它恒为 0，客户端看到「0 个有效」但实际有可用 keybox。
+    // 改成「真正能用的份数」：有效上游候选 + pinned（若已固定且有效）。
+    $validUp = count(array_filter($candidates, fn($c) => !empty($c['ok'])));
+    $validAll = $validUp + (($pinned !== null && !empty($pinned['ok'])) ? 1 : 0);
     $payload['server'] = [
         'updated_at'       => date('Y-m-d H:i:s'),
         'revoked_count'    => count($revoked),
         'sources'          => $health,
-        'candidate_count'  => count($candidates),
-        'valid_count'      => count(array_filter($candidates, fn($c) => !empty($c['ok']))),
+        'candidate_count'  => count($candidates) + (($pinned !== null) ? 1 : 0),
+        'valid_count'      => $validAll,
+        'upstream_valid'   => $validUp,
+        'pinned'           => ($pinned !== null),
     ];
 
     file_put_contents($manifestFile, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));

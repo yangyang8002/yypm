@@ -976,6 +976,15 @@ async function jobExec(action,args,opts){
 
 function parseKv(t){var m={};(t||'').split('\n').forEach(function(l){var i=l.indexOf('=');if(i>0)m[l.slice(0,i).trim()]=l.slice(i+1).trim();});return m;}
 
+// 各源健康快照 "yurikey:ok;hub:fail" → 可读文本
+function srcHealthText(s){
+  var raw=s.SERVER_SOURCES||'';
+  if(!raw||raw==='-')return '';
+  return raw.split(';').filter(Boolean).map(function(x){
+    var p=x.split(':');return p[0]+(p[1]==='ok'?' ✓':' ✗');
+  }).join('  ');
+}
+
 // 版本号可能已经自带 v（module.prop 里就是 v2.1.4），避免显示成 vv2.1.4
 function ver(v){v=(v||'').trim();if(!v)return '-';return /^v/i.test(v)?v:'v'+v;}
 
@@ -1186,12 +1195,32 @@ async function refresh(useCache){
   else exp.textContent=reason||'-';
 
   // ---- 服务端信息（④）----
-  document.getElementById('srvTime').textContent=s.SERVER_UPDATED||'-';
-  document.getElementById('srvSrc').textContent=s.SERVER_KEYBOX_SHA?s.SERVER_KEYBOX_SHA.slice(0,16)+'…':'-';
+  // v2.8.16：原来 SERVER_UPDATED / SERVER_KEYBOX_SHA 端上从来没输出过（UI 引用了空字段），
+  // 「选用的源」被错填成 sha 前缀。现在端上有 SERVER_SOURCE / SERVER_SOURCES / SERVER_CANDIDATES 等。
+  var hasM=s.SERVER_MANIFEST==='1';
+  document.getElementById('srvTime').textContent=hasM?(s.SERVER_UPDATED||'-'):'未取到清单';
+  var src=s.SERVER_SOURCE||'-';
+  // 人工固定的显示为「人工固定」而不是裸的 pinned
+  var srcTxt=(src==='pinned')?'人工固定（pinned）':src;
+  document.getElementById('srvSrc').textContent=srcTxt;
+  document.getElementById('srvSrc').title=s.SERVER_KEYBOX_SHA?('sha256: '+s.SERVER_KEYBOX_SHA):'';
   var fb=parseInt(s.SERVER_FALLBACKS||'0',10)||0;
-  document.getElementById('srvFb').innerHTML=(fb>0)?('<span class="pill ok">'+fb+' 个可用</span>'):'<span class="pill">无</span>';
+  var cand=parseInt(s.SERVER_CANDIDATES||'0',10)||0;
+  var vc=parseInt(s.SERVER_VALID_COUNT||'0',10)||0;
+  var sf=document.getElementById('srvFb');
+  if(fb>0){
+    sf.innerHTML='<span class="pill ok">'+fb+' 个可用</span>';
+  }else if(cand>0){
+    // 没有备用源要说清楚「为什么」：候选 N 个但都不可用
+    sf.innerHTML='<span class="pill warn2">0 个（候选 '+cand+'，可用 '+vc+'）</span>';
+    sf.title=srcHealthText(s);
+  }else{
+    sf.innerHTML='<span class="pill">无</span>';
+  }
   var pc=parseInt(s.POOL_COUNT||'0',10)||0;
   document.getElementById('poolCnt').textContent=pc+' 份';
+  // 各源健康快照（source:ok|fail;...）→ 悬停/标题展示
+  if(s.SERVER_SOURCES&&s.SERVER_SOURCES!=='-'){document.getElementById('srvSrc').title=(document.getElementById('srvSrc').title||'')+'\n源状态: '+srcHealthText(s);}
 
   // ---- 网络与仅 WiFi（⑤）----
   document.getElementById('wifiOnlySwitch').classList.toggle('on',s.WIFI_ONLY==='on');

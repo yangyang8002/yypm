@@ -1801,11 +1801,23 @@ cache_latest_valid() {
     return 0
 }
 
+# 服务端 manifest 缓存在哪：优先本次拉取留下的 $TMP/manifest.json，
+# 没有（检查/刷新时没走到 fetch_keybox）就退回上次成功保存的 $DATA_DIR/manifest.json。
+# v2.8.16 修：原来 remote_validity_level/reason/days/fallbacks 只读 $TMP，而 $TMP 只在
+# fetch_keybox 时才有文件 —— 于是「选用的源 / 备用源 / 有效期 / 新鲜度」整片显示 -。
+manifest_path() {
+    if [ -s "$TMP/manifest.json" ]; then echo "$TMP/manifest.json"; return 0; fi
+    if [ -s "$DATA_DIR/manifest.json" ]; then echo "$DATA_DIR/manifest.json"; return 0; fi
+    echo ""
+    return 1
+}
+
 # ---- 服务端有效性判断（来自 manifest 的 keybox.validity）----
 # 输出：valid | warning | invalid | unknown
 remote_validity_level() {
-    [ -f "$TMP/manifest.json" ] || { echo "unknown"; return 0; }
-    local l=$(sed -n 's/.*"level"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p' "$TMP/manifest.json" | head -1)
+    local mf; mf=$(manifest_path)
+    [ -n "$mf" ] || { echo "unknown"; return 0; }
+    local l=$(sed -n 's/.*"level"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p' "$mf" | head -1)
     [ -n "$l" ] && echo "$l" || echo "unknown"
 }
 
@@ -1813,8 +1825,8 @@ remote_validity_level() {
 # 注意：服务端已用 JSON_UNESCAPED_UNICODE 输出，所以这里是可读中文，
 # 不要再去剥 \uXXXX 转义——那会把中文整段删掉。
 remote_validity_reason() {
-    local f="${1:-$TMP/manifest.json}"
-    [ -f "$f" ] || return 0
+    local f="${1:-$(manifest_path)}"
+    [ -n "$f" ] && [ -f "$f" ] || return 0
     awk '
         done_ { next }
         /"reasons"[[:space:]]*:/ {
@@ -1834,8 +1846,8 @@ remote_validity_reason() {
 
 # 服务端报告的剩余天数
 remote_days_remaining() {
-    local f="${1:-$TMP/manifest.json}"
-    [ -f "$f" ] || return 0
+    local f="${1:-$(manifest_path)}"
+    [ -n "$f" ] && [ -f "$f" ] || return 0
     sed -n 's/.*"days_remaining"[[:space:]]*:[[:space:]]*\([0-9-]*\).*/\1/p' "$f" | head -1
 }
 
@@ -1845,8 +1857,8 @@ remote_days_remaining() {
 #   2) 空数组写成 `"fallbacks": [],`（同一行闭合），若只靠 `]` 结束标记，
 #      会一路吃进后面的 server.sources，数出错误的条目数
 remote_fallback_count() {
-    local f="${1:-$TMP/manifest.json}"
-    [ -f "$f" ] || { echo 0; return 0; }
+    local f="${1:-$(manifest_path)}"
+    [ -n "$f" ] && [ -f "$f" ] || { echo 0; return 0; }
     awk '
         done_ { next }
         /"fallbacks"[[:space:]]*:/ {
@@ -1857,6 +1869,25 @@ remote_fallback_count() {
         inf && /"source"/ { c++ }
         END { if (!done_) print c+0 }
     ' "$f" 2>/dev/null
+}
+
+# 证书最早过期日 / 证书数 / 序列号数（来自 keybox.validity）
+remote_min_not_after() {
+    local f="${1:-$(manifest_path)}"
+    [ -n "$f" ] && [ -f "$f" ] || return 0
+    sed -n 's/.*"min_not_after"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$f" | head -1
+}
+
+remote_cert_count() {
+    local f="${1:-$(manifest_path)}"
+    [ -n "$f" ] && [ -f "$f" ] || return 0
+    sed -n 's/.*"cert_count"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p' "$f" | head -1
+}
+
+remote_serial_count() {
+    local f="${1:-$(manifest_path)}"
+    [ -n "$f" ] && [ -f "$f" ] || return 0
+    sed -n 's/.*"serial_count"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p' "$f" | head -1
 }
 
 # ---- 诊断包（②）：把排障需要的东西打成一个 zip 放到 /sdcard ----
@@ -2010,7 +2041,20 @@ keybox_age_days() {
 
 # 服务端最新 keybox 的 sha256（来自上次保存的 manifest）
 remote_keybox_sha() {
-    [ -f "$DATA_DIR/manifest.json" ] && json_get "$DATA_DIR/manifest.json" sha256
+    local mf; mf=$(manifest_path)
+    [ -n "$mf" ] && json_get "$mf" sha256
+}
+
+# 轻量刷新 manifest 缓存（v2.8.16）：只拉 6KB 的清单，不碰 keybox。
+# WebUI 打开/刷新状态时调用一次，保证「最后更新 / 选用的源 / 备用源 / 有效期」
+# 不用等到下次 fetch_keybox 才有数据。
+refresh_manifest_cache() {
+    mkdir -p "$TMP" "$DATA_DIR" 2>/dev/null
+    if api_fetch_any manifest "$TMP/manifest.json" >/dev/null 2>&1 && [ -s "$TMP/manifest.json" ]; then
+        cp -f "$TMP/manifest.json" "$DATA_DIR/manifest.json" 2>/dev/null
+        return 0
+    fi
+    return 1
 }
 
 # 本地公钥指纹（sha256 前 16 位），用于"公钥是否被替换"的自检
@@ -2232,11 +2276,59 @@ echo_status() {
     echo "PUBKEY_INTACT=$(pubkey_intact)"
     echo "PUBKEY_ACTIVE=$(basename "$(active_pubkey)")"
 
-    # ---- 服务端有效性（①）----
+    # ---- 服务端状态：最后更新 / 选用的源 / 备用源 / 有效性 / 证书有效期 ----
+    # v2.8.16：这一整片原来只读 $TMP/manifest.json（只在 fetch_keybox 时才存在），
+    # 平时全是空值 -> WebUI 整片显示「-」。现在统一走 manifest_path()（$TMP 优先、
+    # 再退回上次保存的 $DATA_DIR/manifest.json），并补齐 SERVER_UPDATED / SERVER_SOURCE
+    # / SERVER_KEYBOX_SHA 三个字段（之前 UI 引用了但端上从来没输出过）。
+    local mf; mf=$(manifest_path)
+    if [ -n "$mf" ]; then
+        echo "SERVER_MANIFEST=1"
+        # 服务端生成时间：keybox.updated_at 与顶层 server.updated_at 同源，取第一个即可
+        echo "SERVER_UPDATED=$(sed -n 's/.*"updated_at"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$mf" | head -1)"
+        # 选用的源：priority 0 为人工固定（pinned），否则是上游源名
+        local ssrc
+        ssrc=$(sed -n 's/^[[:space:]]*"source"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$mf" | head -1)
+        [ -n "$ssrc" ] || ssrc=$(sed -n 's/.*"source"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$mf" | head -1)
+        echo "SERVER_SOURCE=${ssrc:--}"
+        echo "SERVER_KEYBOX_SHA=$(sed -n 's/.*"sha256"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*/\1/p' "$mf" | head -1)"
+        echo "SERVER_CANDIDATES=$(sed -n 's/.*"candidate_count"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p' "$mf" | head -1)"
+        echo "SERVER_VALID_COUNT=$(sed -n 's/.*"valid_count"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p' "$mf" | head -1)"
+        echo "SERVER_REVOKED=$(sed -n 's/.*"revoked_count"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p' "$mf" | head -1)"
+        # 各源健康快照（src_name:ok/why 逐条），UI 用来显示「备用源为什么不可用」
+        local srcs
+        srcs=$(awk '
+            /"sources"[[:space:]]*:/ { ins = 1; next }
+            ins && /^[[:space:]]*\]/ { ins = 0; next }
+            ins && /"source"[[:space:]]*:/ {
+                line = $0
+                sub(/.*"source"[[:space:]]*:[[:space:]]*"/, "", line); sub(/".*/, "", line);
+                name = line; next
+            }
+            ins && /"ok"[[:space:]]*:/ {
+                okv = ($0 ~ /true/) ? "ok" : "fail";
+                if (name != "") { printf "%s%s:%s", (out == "" ? "" : ";"), name, okv; out = 1 }
+                name = ""; next
+            }' "$mf" 2>/dev/null)
+        echo "SERVER_SOURCES=${srcs:--}"
+    else
+        echo "SERVER_MANIFEST=0"
+        echo "SERVER_UPDATED=-"
+        echo "SERVER_SOURCE=-"
+        echo "SERVER_KEYBOX_SHA="
+        echo "SERVER_CANDIDATES=0"
+        echo "SERVER_VALID_COUNT=0"
+        echo "SERVER_REVOKED=0"
+        echo "SERVER_SOURCES=-"
+    fi
     echo "SERVER_VALIDITY=$(remote_validity_level)"
     echo "SERVER_DAYS=$(remote_days_remaining)"
     echo "SERVER_REASON=$(remote_validity_reason)"
     echo "SERVER_FALLBACKS=$(remote_fallback_count)"
+    echo "SERVER_MIN_NOT_AFTER=$(remote_min_not_after)"
+    echo "SERVER_CERT_COUNT=$(remote_cert_count)"
+    echo "SERVER_SERIAL_COUNT=$(remote_serial_count)"
+
 
     # ---- 本地已验签 keybox 池（③ 回滚能力）----
     local pc=0

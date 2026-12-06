@@ -810,6 +810,13 @@ case "${1:-status}" in
         ;;
 
     status|*)
+        # v2.8.16：状态页要显示服务端「最后更新/选用的源/备用源/有效期」——
+        # 这些来自 manifest。manifest 只在 fetch_keybox 时才落盘，平时是空的，
+        # 于是整片显示「-」。这里带 5 分钟节流地补拉一次 6KB 清单（失败不影响状态输出）。
+        _mstamp="$DATA_DIR/manifest.json"
+        if [ ! -s "$_mstamp" ] || [ $(( $(date +%s) - $(stat -c %Y "$_mstamp" 2>/dev/null || echo 0) )) -gt 300 ]; then
+            refresh_manifest_cache >/dev/null 2>&1 &
+        fi
         echo_status
         ;;
 esac
