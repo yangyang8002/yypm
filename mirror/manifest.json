@@ -1,9 +1,9 @@
 {
-  "version": "v2.8.14",
-  "version_code": 294,
+  "version": "v2.8.15",
+  "version_code": 295,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-06 21:43:53",
+    "updated_at": "2026-12-06 22:36:45",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-06 21:43:53",
+      "checked_at": "2026-12-06 22:36:45",
       "min_not_after": "2040-04-08",
       "days_remaining": 4871,
       "cert_count": 6,
@@ -112,7 +112,15 @@
         }
       ]
     },
-    "fallbacks": [],
+    "fallbacks": [
+      {
+        "source": "keyboxhub/keybox_9e062dc61e",
+        "sha256": "8beafd6ed62d58d924783392fd0aac41f12d0fad01899803555560609597c2a9",
+        "size": 12976,
+        "days_remaining": 1280,
+        "min_not_after": "2030-06-09"
+      }
+    ],
     "revocation": {
       "source": "purainity(缓存)",
       "count": 517,
@@ -125,13 +133,13 @@
     "sign_public": "4+b3y4zvxtwJrNYDvD/1sCOy+rABnw5AbD3ivXpSg+E="
   },
   "module": {
-    "sha256": "ea8d5575ef0f574c8cd7e418114e6d7a04ee9894072bd62049f5be2daf6c5180",
-    "size": 913827,
+    "sha256": "b69395f18df6d4bb4a2043aa8149667731f79fa8517210bb1cea204ef732c243",
+    "size": 914594,
     "url": "https://github.com/yangyang8002/yypm/releases/download/mirror/module.zip",
-    "signature": "GLnk9pWwEPQhixu0y8jnVIS+dOi35yQ1chw9/YXtiJ/AJfDv+juX/YFG1wdpgyMNHmhWIYJamzz8dS0Fi06cCQ=="
+    "signature": "Ae3gnhxDDTp1nHYuc37GDHBlGE3R40X97vNXG/MdTsLCAKHFDlodMOtLbpkpzM9xqJQSjKpbK4mJS9/p987UCg=="
   },
   "server": {
-    "updated_at": "2026-12-06 21:43:53",
+    "updated_at": "2026-12-06 22:36:45",
     "revoked_count": 517,
     "sources": [
       {
@@ -150,9 +158,9 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub",
-        "ok": false,
-        "why": "目录取样失败"
+        "source": "keyboxhub/keybox_9e062dc61e",
+        "ok": true,
+        "why": ""
       },
       {
         "source": "keyboxstatus",
@@ -161,6 +169,6 @@
       }
     ],
     "candidate_count": 5,
-    "valid_count": 0
+    "valid_count": 1
   }
 }
