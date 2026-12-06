@@ -86,3 +86,66 @@ function pkg_load_sources(string $packageDir): array {
     $j = json_decode((string)@file_get_contents($f), true);
     return is_array($j) ? $j : [];
 }
+
+
+/**
+ * 标准 update.json 更新源（KSU/Magisk 模块规范）。
+ *
+ * 背景：不是所有上游都发 GitHub Release —— LSPosed 官方现在只发 lsposed.zip，
+ * 它给的就是标准 update.json：{version, versionCode, zipUrl, changelog}。
+ * 这里照着模块包自己 module.prop 里的 updateJson 去读，天然跟着上游走，
+ * 上游换分发方式也不用改我们的配置。
+ *
+ * @return array{version:string,version_code:int,url:string,changelog:string}|null
+ */
+function pkg_standard_update(string $updateJsonUrl, string $accel, int $timeout = 20): ?array {
+    $u = trim($updateJsonUrl);
+    if ($u === '' || !preg_match('#^https?://#i', $u)) return null;
+    // update.json 一律直连（体积小、且加速器对未知域名经常不通）
+    $body = http_get($u, '', $timeout, 3);
+    if (!is_string($body) || $body === '') return null;
+    $j = json_decode($body, true);
+    if (!is_array($j) || empty($j['zipUrl'])) return null;
+    return [
+        'version'      => (string)($j['version'] ?? ''),
+        'version_code' => (int)($j['versionCode'] ?? 0),
+        'url'          => (string)$j['zipUrl'],
+        'changelog'    => (string)($j['changelog'] ?? ''),
+    ];
+}
+
+/**
+ * 从本地已落盘的模块包里读 module.prop 的 updateJson（用于「从包里获取更新链接」）。
+ * 读不到返回 null。
+ */
+function pkg_local_update_json(string $zipPath): ?string {
+    $meta = pkg_read_module_prop($zipPath);
+    if ($meta === null) return null;
+    // pkg_read_module_prop 目前只抽 id/name/version/versionCode，updateJson 单独再取一次
+    $body = null;
+    if (class_exists('ZipArchive')) {
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath) === true) {
+            $best = null;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $st = $zip->statIndex($i);
+                $p = str_replace('\\', '/', (string)($st['name'] ?? ''));
+                if (basename($p) === 'module.prop' && ($best === null || strlen($p) < strlen($best['path']))) {
+                    $best = ['path' => $p, 'body' => $zip->getFromIndex($i)];
+                }
+            }
+            $zip->close();
+            if ($best !== null && (!is_string($best['body']) || $best['body'] === '')) {
+                $best['body'] = pkg_busybox_entry($zipPath, $best['path']);
+            }
+            if ($best !== null && is_string($best['body']) && $best['body'] !== '') $body = $best['body'];
+        }
+    }
+    if ($body === null) $body = pkg_busybox_entry($zipPath, 'module.prop');
+    if (!is_string($body)) return null;
+    if (preg_match('/^updateJson=(.+)$/m', $body, $m)) {
+        $v = trim($m[1]);
+        return preg_match('#^https?://#i', $v) ? $v : null;
+    }
+    return null;
+}

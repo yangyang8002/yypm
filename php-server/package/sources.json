@@ -1,5 +1,5 @@
 {
-  "_readme": "第三方组件分发源：fetch_packages.php（cron）按此从上游 GitHub release 抓包。落盘文件名 = 键名。type: ksu-module（客户端 ksud 安装）| apk（pm install）。auto: true 时客户端发现未装/有新版会自动装（无需用户点按钮）。asset_match: 资产文件名正则。package: type=apk 时的应用包名（客户端判断是否已安装）。",
+  "_readme": "第三方组件分发源：fetch_packages.php（cron）按此从上游 GitHub release 抓包。落盘文件名 = 键名。type: ksu-module（客户端 ksud 安装）| apk（pm install）。auto: true 时客户端发现未装/有新版会自动装（无需用户点按钮）。asset_match: 资产文件名正则。package: type=apk 时的应用包名（客户端判断是否已安装）。 update_json: 标准 KSU/Magisk 更新描述地址（{version,versionCode,zipUrl,changelog}），适用于不发 GitHub Release 的上游（如 LSPosed）。update_from_package: 从本地包内 module.prop 的 updateJson 跟进。",
   "HMA-OSS.zip": {
     "github_release": "frknkrc44/HMA-OSS",
     "asset_match": "HMA-OSS-ZYGISK-.*-release\\.zip$",
@@ -27,5 +27,10 @@
     "asset_match": "PlayIntegrityFix_.*inject.*\\.zip$",
     "type": "ksu-module",
     "note": "Play Integrity Fix（INJECT 分支；上游 KOWX712 接管的 chiteroman 项目）。默认不自动装：它改 prop/注入 zygisk，属于用户显式选择的伪装模块"
+  },
+  "LSPosed.zip": {
+    "update_json": "https://lsposed.zip/update.json",
+    "type": "ksu-module",
+    "note": "LSPosed 官方已停发 GitHub Release（仓库还停在 2023 年的 v1.9.2），现只发 lsposed.zip：标准 update.json + 根路径即 zip。默认每天由 update.sh 检查并自动更新"
   }
 }

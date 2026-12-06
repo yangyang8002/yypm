@@ -26,33 +26,92 @@ $accel   = (string)($cfg['github_accel'] ?? '');
 $timeout = (int)($cfg['timeout'] ?? 20);
 $ts = '[' . date('Y-m-d H:i:s') . ']';
 
+// ---- 每日检查节流（v2.8.15）----
+// update.sh 由宝塔计划任务每 30 分钟跑一次；但「查上游有没有新版」没必要这么勤：
+// ① GitHub 未认证 API 限流 60 次/小时，五个 GitHub 源 × 48 次/天 = 240 次，容易撞限；
+// ② 上游一天也就发一两次版。
+// 策略：整批「查上游」每 daily_check_hours（默认 24）小时一次；
+//      下载失败时不受节流限制（state 里有 last_error 就重试，下次 cron 立刻补）。
+$dailyHours = max(1, (int)($cfg['daily_check_hours'] ?? 24));
+$lastRunAt  = (int)($state['__meta']['checked_at'] ?? 0);
+$dueHours   = $lastRunAt > 0 ? (time() - $lastRunAt) / 3600 : 999;
+$hasError   = false;
+foreach ($state as $__k => $__v) {
+    if (is_array($__v) && !empty($__v['error_count'])) { $hasError = true; break; }
+}
+if ($dueHours < $dailyHours && !$hasError) {
+    echo "{$ts} 每日检查未到期（上次 " . date('Y-m-d H:i', $lastRunAt) . "，间隔 {$dailyHours}h），跳过\n";
+    exit(0);
+}
+if ($hasError) echo "{$ts} 存在此前失败的组件，本轮强制重试\n";
+
 foreach ($sources as $name => $src) {
-    if (!is_array($src) || empty($src['github_release'])) continue;
+    if ($name === '__meta') continue;          // 节流元数据，不是组件
+    if (!is_array($src)) continue;
+    // 两种源：github_release（查 GitHub release 资产）| update_json（标准 update.json）
+    if (empty($src['github_release']) && empty($src['update_json'])) {
+        if (!empty($src['update_from_package'])) continue;   // 由下面的「包内 updateJson」轮处理
+        continue;
+    }
     if (!preg_match('/^[A-Za-z0-9._-]+\.(zip|apk)$/', (string)$name)) {
         echo "{$ts} {$name}：文件名不合法，跳过\n";
         continue;
     }
-    $repo  = (string)$src['github_release'];
-    $match = (string)($src['asset_match'] ?? '\\.zip$');
     $type  = (($src['type'] ?? '') === 'apk') ? 'apk' : 'ksu-module';
-
-    $rel = pkg_github_latest($repo, $accel, $timeout);
-    if ($rel === null) { echo "{$ts} {$name}：$repo release 查询失败\n"; continue; }
-
     $asset = null;
-    foreach ($rel['assets'] as $a) {
-        if (@preg_match('/' . str_replace('/', '\\/', $match) . '/', $a['name']) && preg_match('/' . str_replace('/', '\\/', $match) . '/', $a['name'])) { $asset = $a; break; }
-    }
-    if ($asset === null) { echo "{$ts} {$name}：{$rel['tag']} 没有匹配 /$match/ 的资产\n"; continue; }
+    $relTag = '';
 
+    if (!empty($src['update_json'])) {
+        // ---- 标准 update.json 源（如 LSPosed：官方只发 lsposed.zip）----
+        $uinfo = pkg_standard_update((string)$src['update_json'], $accel, $timeout);
+        if ($uinfo === null) { echo "{$ts} {$name}：update.json 读取失败（" . $src['update_json'] . "）\n"; continue; }
+        $relTag = $uinfo['version'] !== '' ? $uinfo['version'] : ('vc' . $uinfo['version_code']);
+        $asset  = ['name' => basename(parse_url($uinfo['url'], PHP_URL_PATH) ?: $name), 'url' => $uinfo['url'], 'size' => 0];
+    } else {
+        // ---- GitHub release 资产源 ----
+        $repo  = (string)$src['github_release'];
+        $match = (string)($src['asset_match'] ?? '\\.zip$');
+        $rel = pkg_github_latest($repo, $accel, $timeout);
+        if ($rel === null) { echo "{$ts} {$name}：$repo release 查询失败\n"; continue; }
+        $relTag = $rel['tag'];
+        foreach ($rel['assets'] as $a) {
+            if (preg_match('/' . str_replace('/', '\\/', $match) . '/', $a['name'])) { $asset = $a; break; }
+        }
+        if ($asset === null) { echo "{$ts} {$name}：{$relTag} 没有匹配资产\n"; continue; }
+    }
+    $updLabel = $relTag;
     $prev = $state[$name] ?? [];
     if (($prev['asset_url'] ?? '') === $asset['url'] && is_file($dir . '/' . $name)) {
         continue;   // 资产没变，且本地文件还在
     }
 
-    echo "{$ts} {$name}：发现新版本 {$rel['tag']}（{$repo}），下载 {$asset['name']}\n";
-    $bytes = http_get($asset['url'], $accel, max($timeout, 60), 3);
-    if (!is_string($bytes) || strlen($bytes) < 100) { echo "{$ts} {$name}：下载失败\n"; continue; }
+    echo "{$ts} {$name}：发现新版本 {$updLabel}，下载 {$asset['name']} <- {$asset['url']}\n";
+    // 下载重试：http_get 内部是「每地址 3 次 × 加速+直连」；这里再套 rounds 轮退避（10s/30s）
+    // —— 服务器夜间网络抖动很常见，一次拿下才算数。全部失败要留痕（download_fails）
+    // 让 update.php 写进清单，WebUI/巡检能看到「这个组件已经连续拉不下来」。
+    $rounds = max(1, (int)($cfg['package_download_rounds'] ?? 3));
+    $bytes = false;
+    for ($rd = 1; $rd <= $rounds; $rd++) {
+        $bytes = http_get($asset['url'], $accel, max($timeout, 60), 3);
+        if (is_string($bytes) && strlen($bytes) >= 100) break;
+        if ($rd < $rounds) {
+            $wait = $rd === 1 ? 10 : 30;
+            echo "{$ts} {$name}：第 {$rd} 轮下载失败，{$wait}s 后重试\n";
+            sleep($wait);
+            $bytes = false;
+        }
+    }
+    if (!is_string($bytes) || strlen($bytes) < 100) {
+        echo "{$ts} {$name}：下载失败（已重试 {$rounds} 轮），保留旧包\n";
+        $state[$name] = array_merge($prev, [
+            'last_error'  => 'download failed',
+            'error_at'    => date('Y-m-d H:i:s'),
+            'error_count' => (int)($prev['error_count'] ?? 0) + 1,
+            'want_url'    => $asset['url'],
+            'want_tag'    => $updLabel,
+        ]);
+        continue;
+    }
 
     $tmpFile = tempnam(sys_get_temp_dir(), 'ypkg');
     file_put_contents($tmpFile, $bytes);
@@ -74,11 +133,91 @@ foreach ($sources as $name => $src) {
     @chmod($dir . '/' . $name, 0644);
     $state[$name] = [
         'asset_url'  => $asset['url'],
-        'tag'        => $rel['tag'],
+        'tag'        => $updLabel,
         'sha256'     => hash('sha256', $bytes),
         'fetched_at' => time(),
     ];
     echo "{$ts} {$name}：已落盘（" . strlen($bytes) . " 字节）\n";
 }
 
+// ---- 兜底轮：从「包内 module.prop 的 updateJson」跟进（v2.8.15）----
+// sources.json 里标了 update_from_package 的条目，本地已有包时不需要再配更新地址 ——
+// 直接读包里 module.prop 的 updateJson 去查标准更新描述。上游换分发方式时
+// （LSPosed 停更 GitHub -> 改发 lsposed.zip）我们这边一行配置都不用改。
+foreach ($sources as $name => $src) {
+    if (!is_array($src) || empty($src['update_from_package'])) continue;
+    if (!preg_match('/^[A-Za-z0-9._-]+\.(zip|apk)$/', (string)$name)) continue;
+    $local = $dir . '/' . $name;
+    if (!is_file($local)) { echo "{$ts} {$name}：本地还没有包，无法从包内读取更新链接，跳过\n"; continue; }
+
+    $uj = pkg_local_update_json($local);
+    if ($uj === null) { echo "{$ts} {$name}：包内 module.prop 没有 updateJson，跳过\n"; continue; }
+
+    $uinfo = pkg_standard_update($uj, $accel, $timeout);
+    if ($uinfo === null) { echo "{$ts} {$name}：updateJson 读取失败（{$uj}）\n"; continue; }
+
+    // 本地包版本（用来判断「真有必要更新吗」，避免上游 update.json 只改 changelog 也重下）
+    $lmeta = pkg_read_module_prop($local);
+    $lvc = (int)($lmeta['versionCode'] ?? 0);
+    if ($uinfo['version_code'] > 0 && $lvc > 0 && $uinfo['version_code'] <= $lvc) {
+        continue;   // 已是最新
+    }
+
+    $label = $uinfo['version'] !== '' ? $uinfo['version'] : ('vc' . $uinfo['version_code']);
+    echo "{$ts} {$name}：包内 updateJson 发现新版本 {$label}（本地 " . ($lmeta['version'] ?? '?') . "），下载 {$uinfo['url']}\n";
+    $rounds = max(1, (int)($cfg['package_download_rounds'] ?? 3));
+    $bytes = false;
+    for ($rd = 1; $rd <= $rounds; $rd++) {
+        $bytes = http_get($uinfo['url'], $accel, max($timeout, 60), 3);
+        if (is_string($bytes) && strlen($bytes) >= 100) break;
+        if ($rd < $rounds) {
+            $wait = $rd === 1 ? 10 : 30;
+            echo "{$ts} {$name}：第 {$rd} 轮下载失败，{$wait}s 后重试\n";
+            sleep($wait);
+            $bytes = false;
+        }
+    }
+    if (!is_string($bytes) || strlen($bytes) < 100) {
+        echo "{$ts} {$name}：下载失败（已重试 {$rounds} 轮），保留旧包\n";
+        $prevP = $state[$name] ?? [];
+        $state[$name] = array_merge($prevP, [
+            'last_error'  => 'download failed (updateJson)',
+            'error_at'    => date('Y-m-d H:i:s'),
+            'error_count' => (int)($prevP['error_count'] ?? 0) + 1,
+            'want_url'    => $uinfo['url'],
+            'want_tag'    => $label,
+        ]);
+        continue;
+    }
+
+    $tmpFile = tempnam(sys_get_temp_dir(), 'ypkg');
+    file_put_contents($tmpFile, $bytes);
+    $meta = pkg_read_module_prop($tmpFile);
+    if ($meta === null) { echo "{$ts} {$name}：校验失败（无 module.prop），丢弃\n"; @unlink($tmpFile); continue; }
+
+    // 防回退：新包 versionCode 必须大于本地
+    $nvc = (int)($meta['versionCode'] ?? 0);
+    if ($lvc > 0 && $nvc > 0 && $nvc < $lvc) {
+        echo "{$ts} {$name}：包里 versionCode {$nvc} 低于本地 {$lvc}，拒收\n";
+        @unlink($tmpFile); continue;
+    }
+
+    if (!@rename($tmpFile, $local)) { @copy($tmpFile, $local); @unlink($tmpFile); }
+    @chmod($local, 0644);
+    $state[$name] = [
+        'asset_url'  => $uinfo['url'],
+        'tag'        => $label,
+        'sha256'     => hash('sha256', $bytes),
+        'fetched_at' => time(),
+        'via'        => 'updateJson',
+    ];
+    echo "{$ts} {$name}：已更新到 " . ($meta['version'] ?? $label) . "（" . strlen($bytes) . " 字节）\n";
+}
+
+$state['__meta'] = [
+    'checked_at' => time(),
+    'checked_human' => date('Y-m-d H:i:s'),
+    'interval_h' => $dailyHours,
+];
 file_put_contents($stateFile, json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+echo "{$ts} 每日检查完成（下次 " . date('Y-m-d H:i', time() + $dailyHours * 3600) . "）\n";

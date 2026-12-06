@@ -515,6 +515,20 @@ function build_package_manifest(array $cfg): void {
         'count'      => count($modules),
         'modules'    => $modules,
     ];
+    // 抓取失败要留痕（v2.8.15）：fetch_packages.php 下载重试全失败时会在
+    // .sources-state.json 里写 error_count / want_tag —— 把这些带进清单，
+    // WebUI 与巡检就能看到「这个组件上游有新版本但服务器拉不下来」。
+    $stateFile = $dir . '/.sources-state.json';
+    $srcState = is_file($stateFile) ? (json_decode((string)@file_get_contents($stateFile), true) ?: []) : [];
+    foreach ($modules as $nm => &$entry) {
+        $st = $srcState[$nm] ?? null;
+        if (!is_array($st) || empty($st['error_count'])) continue;
+        $entry['x-fetch-error'] = (int)$st['error_count'];
+        if (!empty($st['want_tag'])) $entry['x-want-version'] = (string)$st['want_tag'];
+        if (!empty($st['error_at'])) $entry['x-error-at'] = (string)$st['error_at'];
+    }
+    unset($entry);
+
     file_put_contents($jsonFile, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     $withVer = 0;
     foreach ($modules as $m) { if (!empty($m['x-version'])) $withVer++; }
