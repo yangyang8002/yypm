@@ -1086,7 +1086,11 @@ async function refresh(useCache){
   md.className='dot '+((checked==='未检查'||checked==='-')?'off':(need>0?'warn':'on'));
   document.getElementById('modCount').textContent=(checked==='未检查')?'未检查':(need>0?('有 '+need+' 个可更新'):'全部最新');
   document.getElementById('modTime').textContent=checked==='未检查'?'-':checked;
-  busy('btnInstallAll',need<=0);
+  // 一键安装按钮不再随 need=0 置灰（v2.8.16）：检查结果可能过期/为 0，
+  // 但用户点下去应该总能触发一次「重新检查 + 安装」，而不是毫无反应。
+  var ib=document.getElementById('btnInstallAll');
+  if(ib && !ib.dataset.busy){ib.disabled=false;ib.classList.remove('dim');}
+  if(ib)ib.title=(need>0?('有 '+need+' 个可更新'):'点一下会重新检查并安装可更新的模块');
 
   // ---- keybox 新鲜度 ----
   var age=s.KEYBOX_AGE_DAYS, fresh=document.getElementById('kbFresh');
@@ -1339,6 +1343,7 @@ async function modCheck(){
 async function installAll(){
   log('开始一键安装可更新的附属模块 ...','info');
   busyTick('btnInstallAll','安装中',Date.now());
+  var ib=document.getElementById('btnInstallAll'); if(ib)ib.dataset.busy='1';
   try{
     var r=await jobExec('install-all');
     var out=r.stdout||'';
@@ -1358,10 +1363,14 @@ async function installAll(){
       log('没有需要安装的附属模块','ok');
     }else{
       log('安装未成功，可稍后重试或手动刷入','err');
+      if(r && r.stderr) log('（'+(r.stderr||'')+'）','err');
+      if(!out) log('（没有任何输出：动作可能没跑起来，请到「日志」分栏查看）','err');
     }
   }catch(e){log('安装异常: '+e.message,'err');}
+  var ib2=document.getElementById('btnInstallAll'); if(ib2)delete ib2.dataset.busy;
   await refresh();
   busyStop('btnInstallAll');
+  var ib3=document.getElementById('btnInstallAll'); if(ib3)ib3.disabled=false;
 }
 
 // ---- 检查间隔 ----

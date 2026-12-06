@@ -2537,6 +2537,16 @@ check_updates() {
     elif [ "$NU" -gt 0 ]; then ST=UPD
     else ST=OK; fi
 
+    # v2.8.16：把每个条目的结论写进日志，出问题（比如清单为空/全部 ERR）时
+    # 用户在「日志」分栏就能看到根因，不用连 adb 排查。
+    if [ -s "$TMP/check_out.txt" ]; then
+        while IFS='|' read -r _t _fn _mid _lvc _rvc _st _msg <&3; do
+            log "  [$_st] $_fn 本地=${_lvc:-?} 云端=${_rvc:-?} ${_msg}"
+        done 3< "$TMP/check_out.txt"
+    else
+        log "[!] 检查结果为空（清单里没有任何条目？）"
+    fi
+
     save_update_cache "$ST" "$(date '+%m-%d %H:%M')" "$NU" "共 ${NT} 个：最新 ${NC}，可更新 ${NU}，失败 ${NE}"
     log "[✓] 附属模块检查完成：可更新 ${NU} 个，失败 ${NE} 个"
     return 0
@@ -2953,7 +2963,12 @@ install_all_packages() {
         echo "INSTALL_ALL_RESTART=1"
     else
         if [ "$n" -eq 0 ]; then
+            # v2.8.16：把「为什么没有可装的」写清楚，别只甩一句 NONE
+            local _tot=$(wc -l < "$TMP/check_out.txt" 2>/dev/null | tr -d ' ')
+            local _upd=$(grep -cE '[|](UPD|NEW)[|]' "$TMP/check_out.txt" 2>/dev/null); _upd=${_upd:-0}
+            log "[·] 一键安装：检查到 ${_tot:-0} 个条目，其中可安装 ${_upd} 个"
             echo "INSTALL_ALL=NONE"
+            echo "INSTALL_ALL_TOTAL=${_tot:-0}"
             # 刚才还显示可更新、现在却没有了：多半是后台巡检已自动装好（待重启）
             if [ -s "$AUTO_INSTALL_PENDING" ] || ls /data/adb/modules_update/*/module.prop >/dev/null 2>&1; then
                 echo "INSTALL_ALL_MSG=可更新的组件已自动装好，重启后生效（无需手动安装）"

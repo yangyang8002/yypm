@@ -322,6 +322,8 @@ case "${1:-status}" in
         echo "UPDATE_CHECKED=$(update_state_field checked_at 未检查)"
         echo "UPDATE_NEED=$(update_state_field need 0)"
         echo "UPDATE_SUMMARY=$(update_state_field summary -)"
+        echo "UPDATE_STATE=$(update_state_field state -)"
+        echo "UPDATE_TOTAL=$(wc -l < "$TMP/check_out.txt" 2>/dev/null | tr -d ' ')"
         ;;
     update)
         # 默认源 = 自建服务器（update.json）；GitHub API 兜底（v2.8.14）
@@ -344,10 +346,15 @@ case "${1:-status}" in
         ;;
     install-all)
         # 一键安装：把检查到的可更新附属模块批量交给 ksud（重启后生效）
+        # 失败也要把完整输出刷新到 job 日志（v2.8.16）：原先 install_all_packages 返回非 0 时
+        # 后面两条命令可能被 && 串联吞掉，WebUI 只看到空输出，像「点了没反应」。
         install_all_packages
+        _ia_rc=$?
+        echo "INSTALL_ALL_RC=$_ia_rc"
         # 装完顺手把 HMA-OSS 的默认隐藏配置写好（首启即生效）+ 清退被替代的旧组件
-        hma_oss_autocfg
-        cleanup_replaced_mods
+        hma_oss_autocfg || true
+        cleanup_replaced_mods || true
+        exit $_ia_rc
         ;;
     log)
         # 显示日志尾部（默认 120 行）
