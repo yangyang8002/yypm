@@ -3,7 +3,7 @@
   "version_code": 296,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-06 23:00:41",
+    "updated_at": "2026-12-07 01:30:45",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-06 23:00:41",
+      "checked_at": "2026-12-07 01:30:45",
       "min_not_after": "2040-04-08",
       "days_remaining": 4871,
       "cert_count": 6,
@@ -114,11 +114,11 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxhub/keybox_a01fd244f6",
-        "sha256": "ad3e8b95b3c6894181352adf64e6670fe5eb1b447cc1dc2467827b1b9085571e",
-        "size": 0,
-        "days_remaining": 1390,
-        "min_not_after": "2030-09-27"
+        "source": "keyboxhub/keybox_a072f44bb4",
+        "sha256": "6ec899bb1ca89d02a352f5dd5594acdd8a400223ca682d9bf1b9e811db089bf4",
+        "size": 12750,
+        "days_remaining": 2503,
+        "min_not_after": "2033-10-14"
       }
     ],
     "revocation": {
@@ -139,13 +139,13 @@
     "signature": "2x/vthzjPIF86AuflZW0lk3WTJn7uH4IOH4LiZAD3b76T7XLscq6XM534KDJGmnMU2vWSoFIV/oTm1ModRAVBQ=="
   },
   "server": {
-    "updated_at": "2026-12-06 23:00:41",
+    "updated_at": "2026-12-07 01:30:46",
     "revoked_count": 517,
     "sources": [
       {
         "source": "yurikey",
         "ok": false,
-        "why": "没有一条完整的有效证书链"
+        "why": "下载失败"
       },
       {
         "source": "integritybox",
@@ -158,9 +158,9 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub",
-        "ok": false,
-        "why": "目录取样失败"
+        "source": "keyboxhub/keybox_a072f44bb4",
+        "ok": true,
+        "why": ""
       },
       {
         "source": "keyboxstatus",
@@ -169,8 +169,8 @@
       }
     ],
     "candidate_count": 6,
-    "valid_count": 1,
-    "upstream_valid": 0,
+    "valid_count": 2,
+    "upstream_valid": 1,
     "pinned": true
   }
 }
