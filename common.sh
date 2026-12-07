@@ -2223,7 +2223,11 @@ echo_status() {
     case "$dl" in
         ''|*[!0-9]*) echo "DAILY_CHECK_COUNTDOWN=" ;;
         *)
-            local left=$(( "$DAILY_CHECK_INTERVAL" - ( $(date +%s) - dl ) ))
+            # mksh（Android sh）不允许 $(( )) 里出现引号 —— 会出现 unexpected '"'
+            # 并中断整个 status 输出（v2.8.16 线上事故的元凶）。先规整成纯数字再算。
+            local _iv=${DAILY_CHECK_INTERVAL:-86400}
+            case "$_iv" in ''|*[!0-9]*) _iv=86400 ;; esac
+            local left=$(( _iv - ( $(date +%s) - dl ) ))
             [ "$left" -lt 0 ] && left=0
             echo "DAILY_CHECK_COUNTDOWN=$left"
             ;;

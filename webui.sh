@@ -814,7 +814,14 @@ case "${1:-status}" in
         # 这些来自 manifest。manifest 只在 fetch_keybox 时才落盘，平时是空的，
         # 于是整片显示「-」。这里带 5 分钟节流地补拉一次 6KB 清单（失败不影响状态输出）。
         _mstamp="$DATA_DIR/manifest.json"
-        if [ ! -s "$_mstamp" ] || [ $(( $(date +%s) - $(stat -c %Y "$_mstamp" 2>/dev/null || echo 0) )) -gt 300 ]; then
+        _mnow=$(date +%s)
+        _mage=999999
+        if [ -s "$_mstamp" ]; then
+            _mts=$(stat -c %Y "$_mstamp" 2>/dev/null)
+            case "$_mts" in ''|*[!0-9]*) _mts=0 ;; esac
+            _mage=$(( _mnow - _mts ))
+        fi
+        if [ "$_mage" -gt 300 ]; then
             refresh_manifest_cache >/dev/null 2>&1 &
         fi
         echo_status
