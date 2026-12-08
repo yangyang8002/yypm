@@ -3,7 +3,7 @@
   "version_code": 297,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-08 16:02:25",
+    "updated_at": "2026-12-09 04:30:26",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,9 +13,9 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-08 16:02:25",
+      "checked_at": "2026-12-09 04:30:26",
       "min_not_after": "2040-04-08",
-      "days_remaining": 4869,
+      "days_remaining": 4868,
       "cert_count": 6,
       "serial_count": 5,
       "serials": [
@@ -119,6 +119,13 @@
         "size": 12704,
         "days_remaining": 2355,
         "min_not_after": "2033-05-21"
+      },
+      {
+        "source": "keyboxhub/keybox_a06b2cf538",
+        "sha256": "b60f1a9b507f857086213d6ab385eb9b70881e42dfbd8b5d6ed8970ab50a1963",
+        "size": 12750,
+        "days_remaining": 1803,
+        "min_not_after": "2031-11-16"
       }
     ],
     "revocation": {
@@ -139,13 +146,13 @@
     "signature": "Y07l2DjqXQu3m/a9BY3POIUpnza0vD8wKmlGsuyEGxWFDFKiQUz0fJ2/UBdOIGUuCQ2PHHZVQrMj9da0dcp1AQ=="
   },
   "server": {
-    "updated_at": "2026-12-08 16:02:25",
+    "updated_at": "2026-12-09 04:30:26",
     "revoked_count": 413,
     "sources": [
       {
         "source": "yurikey",
         "ok": false,
-        "why": "没有一条完整的有效证书链"
+        "why": "下载失败"
       },
       {
         "source": "integritybox",
@@ -158,9 +165,9 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub",
-        "ok": false,
-        "why": "目录取样失败"
+        "source": "keyboxhub/keybox_a06b2cf538",
+        "ok": true,
+        "why": ""
       },
       {
         "source": "keyboxstatus/zj9DixHk",
@@ -169,8 +176,8 @@
       }
     ],
     "candidate_count": 6,
-    "valid_count": 2,
-    "upstream_valid": 1,
+    "valid_count": 3,
+    "upstream_valid": 2,
     "pinned": true
   }
 }
