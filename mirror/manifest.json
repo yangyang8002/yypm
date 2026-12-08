@@ -3,7 +3,7 @@
   "version_code": 297,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-08 06:31:18",
+    "updated_at": "2026-12-08 16:02:25",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-08 06:31:18",
+      "checked_at": "2026-12-08 16:02:25",
       "min_not_after": "2040-04-08",
       "days_remaining": 4869,
       "cert_count": 6,
@@ -114,31 +114,20 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxstatus/2alL1ky",
-        "sha256": "40b03d74e4bf0ece6dda71dd24dafe04b9511bf7b5cb0c575b0f825fdab0c79c",
-        "size": 7051,
-        "days_remaining": 1388,
-        "min_not_after": "2030-09-27"
-      },
-      {
-        "source": "keyboxhub/keybox_a3a5165a14",
-        "sha256": "da21bfa6a0406012d974cf7bc7084f9ab1a12f91eb04c9efb34928e03bb418ad",
-        "size": 12758,
-        "days_remaining": 1123,
-        "min_not_after": "2030-01-05"
+        "source": "keyboxstatus/zj9DixHk",
+        "sha256": "27d8fb62f90cf0bca58ed6a140806cde3ed14c69dd28fba39645d6c73fda867f",
+        "size": 12704,
+        "days_remaining": 2355,
+        "min_not_after": "2033-05-21"
       }
     ],
     "revocation": {
-      "source": "kimmyxyc(已过期缓存)",
+      "source": "kimmyxyc(缓存)",
       "count": 413,
-      "fresh": false,
-      "fetched_at": 1796594404,
+      "fresh": true,
+      "fetched_at": 1796689804,
       "checked": 413,
-      "tried": [
-        "purainity: 下载失败",
-        "kimmyxyc: 下载失败",
-        "google: 下载失败"
-      ]
+      "tried": []
     },
     "signature": "VecuiNmqbIvInAf+8pM4KF+bHyyL8S4tO82UbODg7cVHJ9ss01NNXh+gL7Jo3x/L8giSv3i1+BvUuOSLfsu7Bw==",
     "sign_public": "4+b3y4zvxtwJrNYDvD/1sCOy+rABnw5AbD3ivXpSg+E="
@@ -150,7 +139,7 @@
     "signature": "Y07l2DjqXQu3m/a9BY3POIUpnza0vD8wKmlGsuyEGxWFDFKiQUz0fJ2/UBdOIGUuCQ2PHHZVQrMj9da0dcp1AQ=="
   },
   "server": {
-    "updated_at": "2026-12-08 06:31:18",
+    "updated_at": "2026-12-08 16:02:25",
     "revoked_count": 413,
     "sources": [
       {
@@ -169,19 +158,19 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub/keybox_a3a5165a14",
-        "ok": true,
-        "why": ""
+        "source": "keyboxhub",
+        "ok": false,
+        "why": "目录取样失败"
       },
       {
-        "source": "keyboxstatus/2alL1ky",
+        "source": "keyboxstatus/zj9DixHk",
         "ok": true,
         "why": ""
       }
     ],
     "candidate_count": 6,
-    "valid_count": 3,
-    "upstream_valid": 2,
+    "valid_count": 2,
+    "upstream_valid": 1,
     "pinned": true
   }
 }
