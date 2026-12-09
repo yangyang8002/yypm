@@ -3,7 +3,7 @@
   "version_code": 297,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-09 13:01:08",
+    "updated_at": "2026-12-10 04:00:21",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-09 13:01:08",
+      "checked_at": "2026-12-10 04:00:21",
       "min_not_after": "2040-04-08",
       "days_remaining": 4868,
       "cert_count": 6,
@@ -114,11 +114,18 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxhub/keybox_a01fd244f6",
-        "sha256": "ad3e8b95b3c6894181352adf64e6670fe5eb1b447cc1dc2467827b1b9085571e",
-        "size": 12762,
+        "source": "keyboxstatus/2alL1ky",
+        "sha256": "40b03d74e4bf0ece6dda71dd24dafe04b9511bf7b5cb0c575b0f825fdab0c79c",
+        "size": 7051,
         "days_remaining": 1387,
         "min_not_after": "2030-09-27"
+      },
+      {
+        "source": "keyboxhub/keybox_a3a5165a14",
+        "sha256": "da21bfa6a0406012d974cf7bc7084f9ab1a12f91eb04c9efb34928e03bb418ad",
+        "size": 12758,
+        "days_remaining": 1122,
+        "min_not_after": "2030-01-05"
       }
     ],
     "revocation": {
@@ -139,7 +146,7 @@
     "signature": "Y07l2DjqXQu3m/a9BY3POIUpnza0vD8wKmlGsuyEGxWFDFKiQUz0fJ2/UBdOIGUuCQ2PHHZVQrMj9da0dcp1AQ=="
   },
   "server": {
-    "updated_at": "2026-12-09 13:01:08",
+    "updated_at": "2026-12-10 04:00:21",
     "revoked_count": 517,
     "sources": [
       {
@@ -158,19 +165,19 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub/keybox_a01fd244f6",
+        "source": "keyboxhub/keybox_a3a5165a14",
         "ok": true,
         "why": ""
       },
       {
-        "source": "keyboxstatus",
-        "ok": false,
-        "why": "目录取样失败"
+        "source": "keyboxstatus/2alL1ky",
+        "ok": true,
+        "why": ""
       }
     ],
     "candidate_count": 6,
-    "valid_count": 2,
-    "upstream_valid": 1,
+    "valid_count": 3,
+    "upstream_valid": 2,
     "pinned": true
   }
 }
