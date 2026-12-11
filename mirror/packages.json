@@ -1,18 +1,18 @@
 {
-  "updated_at": "2026-12-11 10:36:37",
+  "updated_at": "2026-12-12 03:06:53",
   "count": 6,
   "modules": {
     "HMA-OSS.zip": {
-      "sha256": "fad6d3224398f09ad2fbbd52ee5328b9b38fc6ad65d751cb6a8e8acfec1fd770",
-      "size": 2597526,
+      "sha256": "c7b99d668db58bb0acb51cbb01859b8c7736b978957d4dcad83bd177edb65e4d",
+      "size": 2631968,
       "url": "https://github.com/yangyang8002/yypm/releases/download/mirror/HMA-OSS.zip",
-      "signature": "JIr8MGyZcBEXDtEHjEoOG9VEhCrRhmi1qWNPnsjtFQz5SSSyZGvi1sa23QQB9PBjHJyFmlbUDMytzmfoolN4CA==",
+      "signature": "SCpAdB9qpjgJgm7xHe9FgKDCPMSvC2fGKbyx7XRwcstqooSjG/JuDCAxoRvVjQQOL7Az36VsIr3cs+cLgk+lDA==",
       "x-type": "ksu-module",
       "x-auto": 1,
       "x-id": "hma_oss_zygisk",
       "x-name": "HMA-OSS Zygisk",
-      "x-version": "oss-177",
-      "x-versionCode": 7304660
+      "x-version": "oss-179",
+      "x-versionCode": 7304662
     },
     "LSPosed.zip": {
       "sha256": "ecbb8070ef7e8cf3b4fda7fdb0d9c514407bec2edbaa24dde984a3d61ed7e935",
