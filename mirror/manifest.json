@@ -3,7 +3,7 @@
   "version_code": 297,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-12 03:06:53",
+    "updated_at": "2026-12-12 18:01:05",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,9 +13,9 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-12 03:06:53",
+      "checked_at": "2026-12-12 18:01:05",
       "min_not_after": "2040-04-08",
-      "days_remaining": 4866,
+      "days_remaining": 4865,
       "cert_count": 6,
       "serial_count": 5,
       "serials": [
@@ -114,19 +114,19 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxstatus/zj9DixHk",
-        "sha256": "27d8fb62f90cf0bca58ed6a140806cde3ed14c69dd28fba39645d6c73fda867f",
-        "size": 12704,
-        "days_remaining": 2352,
-        "min_not_after": "2033-05-21"
+        "source": "keyboxhub/keybox_a06b2cf538",
+        "sha256": "b60f1a9b507f857086213d6ab385eb9b70881e42dfbd8b5d6ed8970ab50a1963",
+        "size": 12750,
+        "days_remaining": 1799,
+        "min_not_after": "2031-11-16"
       }
     ],
     "revocation": {
-      "source": "kimmyxyc(缓存)",
-      "count": 413,
+      "source": "purainity(缓存)",
+      "count": 517,
       "fresh": true,
-      "fetched_at": 1796977806,
-      "checked": 413,
+      "fetched_at": 1797066059,
+      "checked": 517,
       "tried": []
     },
     "signature": "VecuiNmqbIvInAf+8pM4KF+bHyyL8S4tO82UbODg7cVHJ9ss01NNXh+gL7Jo3x/L8giSv3i1+BvUuOSLfsu7Bw==",
@@ -139,13 +139,13 @@
     "signature": "Y07l2DjqXQu3m/a9BY3POIUpnza0vD8wKmlGsuyEGxWFDFKiQUz0fJ2/UBdOIGUuCQ2PHHZVQrMj9da0dcp1AQ=="
   },
   "server": {
-    "updated_at": "2026-12-12 03:06:53",
-    "revoked_count": 413,
+    "updated_at": "2026-12-12 18:01:05",
+    "revoked_count": 517,
     "sources": [
       {
         "source": "yurikey",
         "ok": false,
-        "why": "下载失败"
+        "why": "没有一条完整的有效证书链"
       },
       {
         "source": "integritybox",
@@ -158,14 +158,14 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub",
-        "ok": false,
-        "why": "目录取样失败"
-      },
-      {
-        "source": "keyboxstatus/zj9DixHk",
+        "source": "keyboxhub/keybox_a06b2cf538",
         "ok": true,
         "why": ""
+      },
+      {
+        "source": "keyboxstatus",
+        "ok": false,
+        "why": "目录取样失败"
       }
     ],
     "candidate_count": 6,
