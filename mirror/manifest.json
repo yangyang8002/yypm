@@ -3,7 +3,7 @@
   "version_code": 297,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-13 10:00:27",
+    "updated_at": "2026-12-14 00:01:21",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-13 10:00:27",
+      "checked_at": "2026-12-14 00:01:21",
       "min_not_after": "2040-04-08",
       "days_remaining": 4864,
       "cert_count": 6,
@@ -114,18 +114,18 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxhub/keybox_a06b2cf538",
-        "sha256": "b60f1a9b507f857086213d6ab385eb9b70881e42dfbd8b5d6ed8970ab50a1963",
-        "size": 12750,
-        "days_remaining": 1798,
-        "min_not_after": "2031-11-16"
+        "source": "keyboxstatus/2alL1ky",
+        "sha256": "40b03d74e4bf0ece6dda71dd24dafe04b9511bf7b5cb0c575b0f825fdab0c79c",
+        "size": 7051,
+        "days_remaining": 1383,
+        "min_not_after": "2030-09-27"
       }
     ],
     "revocation": {
       "source": "purainity(缓存)",
       "count": 517,
       "fresh": true,
-      "fetched_at": 1797066059,
+      "fetched_at": 1797161405,
       "checked": 517,
       "tried": []
     },
@@ -139,7 +139,7 @@
     "signature": "Y07l2DjqXQu3m/a9BY3POIUpnza0vD8wKmlGsuyEGxWFDFKiQUz0fJ2/UBdOIGUuCQ2PHHZVQrMj9da0dcp1AQ=="
   },
   "server": {
-    "updated_at": "2026-12-13 10:00:27",
+    "updated_at": "2026-12-14 00:01:21",
     "revoked_count": 517,
     "sources": [
       {
@@ -158,14 +158,14 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub/keybox_a06b2cf538",
-        "ok": true,
-        "why": ""
-      },
-      {
-        "source": "keyboxstatus",
+        "source": "keyboxhub",
         "ok": false,
         "why": "目录取样失败"
+      },
+      {
+        "source": "keyboxstatus/2alL1ky",
+        "ok": true,
+        "why": ""
       }
     ],
     "candidate_count": 6,
