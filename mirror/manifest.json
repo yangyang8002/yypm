@@ -3,7 +3,7 @@
   "version_code": 297,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-16 07:30:50",
+    "updated_at": "2026-12-16 20:06:04",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-16 07:30:50",
+      "checked_at": "2026-12-16 20:06:04",
       "min_not_after": "2040-04-08",
       "days_remaining": 4861,
       "cert_count": 6,
@@ -114,18 +114,18 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxstatus/BATR4224481431710191700017307",
-        "sha256": "ecc5dc209c94c75ecc9ba888f902d0835bb4d83018ec6c6edec93834537a85c4",
-        "size": 12733,
-        "days_remaining": 1380,
-        "min_not_after": "2030-09-27"
+        "source": "keyboxhub/keybox_a559b37977",
+        "sha256": "cb00cc692b6f0d3ea1f056b635868e0f2ad898e3493bdb3896d6bb114dcc7d06",
+        "size": 12770,
+        "days_remaining": 1795,
+        "min_not_after": "2031-11-16"
       },
       {
-        "source": "keyboxhub/keybox_a3a5165a14",
-        "sha256": "da21bfa6a0406012d974cf7bc7084f9ab1a12f91eb04c9efb34928e03bb418ad",
-        "size": 12758,
-        "days_remaining": 1115,
-        "min_not_after": "2030-01-05"
+        "source": "keyboxstatus/8qnsDAYP",
+        "sha256": "910cd2e3f4e64b286059c76fbeb8c40314400f84b19e7492d3874c65c9b1a03a",
+        "size": 12726,
+        "days_remaining": 1487,
+        "min_not_after": "2031-01-12"
       }
     ],
     "revocation": {
@@ -146,7 +146,7 @@
     "signature": "Y07l2DjqXQu3m/a9BY3POIUpnza0vD8wKmlGsuyEGxWFDFKiQUz0fJ2/UBdOIGUuCQ2PHHZVQrMj9da0dcp1AQ=="
   },
   "server": {
-    "updated_at": "2026-12-16 07:30:50",
+    "updated_at": "2026-12-16 20:06:04",
     "revoked_count": 413,
     "sources": [
       {
@@ -165,12 +165,12 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub/keybox_a3a5165a14",
+        "source": "keyboxhub/keybox_a559b37977",
         "ok": true,
         "why": ""
       },
       {
-        "source": "keyboxstatus/BATR4224481431710191700017307",
+        "source": "keyboxstatus/8qnsDAYP",
         "ok": true,
         "why": ""
       }
