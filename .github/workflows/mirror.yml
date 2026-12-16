@@ -35,6 +35,7 @@ jobs:
         env:
           SRC: ${{ vars.MIRROR_SOURCE }}
           PUB: ${{ vars.MIRROR_PUBKEY_B64 }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [ -z "${SRC:-}" ] || [ -z "${PUB:-}" ]; then
@@ -42,32 +43,60 @@ jobs:
             exit 0
           fi
           SRC="${SRC%/}"
+          RAW="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/mirror-data/mirror"
+          REL="https://github.com/${GITHUB_REPOSITORY}/releases/download/mirror"
           mkdir -p dl mirror
 
-          # 主源偶发 nginx 504（上游 PHP 瞬时过载，实测 30s 超时）——
-          # 2026-10-23 的两次 run（02:08、05:52）就是被一次 504 打断，整批镜像停摆。
-          # 所有拉取统一带退避重试，抖动一次不该让 mirror 落后。
-          fetch_to() { # $1=url  $2=输出文件
-            echo "[·] 拉取 $1"
-            curl -fsSL --connect-timeout 15 --max-time 180 \
-                 --retry 6 --retry-delay 5 --retry-max-time 420 \
-                 --retry-all-errors --retry-connrefused \
-                 "$1" -o "$2"
+          # ---- 拉取助手：可续传 + 多轮重试（2026-12-16）----
+          # 2026-12-16 排障：GitHub runner 到主源的链路当时只有 ~6KB/s，TEESimulator.zip
+          # (2.6MB) 连续三次 180s 超时都只下到一半，整轮 mirror 被判失败（9m39s）。
+          # 修法：
+          #   1) 失败不丢已下到的字节 —— 静态大文件用 curl -C - 续传，下一轮接着下；
+          #   2) 单次上限 300s，弱网下能多拿一点；
+          #   3) --speed-limit 2048 --speed-time 60：真的卡死（<2KB/s 持续 60s）才提前断。
+          fetch_to() { # $1=url  $2=输出文件  [$3=最大尝试轮数，默认 4]
+            local url="$1" out="$2" tries="${3:-4}" i=0 resume=0
+            case "$url" in
+              */package/*|*/releases/download/*|*.zip|*.apk) resume=1 ;;
+            esac
+            echo "[·] 拉取 $url"
+            while [ "$i" -lt "$tries" ]; do
+              i=$((i + 1))
+              if [ "$i" -gt 1 ] && [ "$resume" = 1 ] && [ -s "$out" ]; then
+                echo "  [·] 第 $i/$tries 次：续传（已有 $(wc -c < "$out" | tr -d ' ') 字节）"
+                if curl -fsSL --connect-timeout 15 --max-time 300 --speed-limit 2048 --speed-time 60 -C - "$url" -o "$out"; then return 0; fi
+              else
+                if curl -fsSL --connect-timeout 15 --max-time 300 --speed-limit 2048 --speed-time 60 "$url" -o "$out"; then return 0; fi
+              fi
+              if [ "$i" -lt "$tries" ]; then
+                echo "  [!] 第 $i/$tries 次失败，5s 后重试：$url"
+                sleep 5
+              fi
+            done
+            return 1
+          }
+
+          soft_skip() { # 主源关键数据拉取失败：本轮跳过，保持上一版镜像
+            echo "::warning::$1，本轮跳过镜像同步；镜像保持上一版"
+            echo "SOURCE_DOWN=1" >> "$GITHUB_ENV"
+            exit 0
           }
 
           # 主源整体不可达（2026-11-28 实测：TCP 能连，但 TLS/HTTP 完全不响应 -> 服务器用户态卡死）。
           # 这种情况重试也没用，而且镜像里的数据仍然有效 —— 不把整批任务判失败：
           # 打 warning 后退出，由后面的「陈旧度守卫」决定到底要不要真的报错。
           if ! fetch_to "$SRC/?action=manifest" dl/manifest.json; then
-            echo "::warning::主源不可达（$SRC），本轮跳过镜像同步；镜像保持上一版"
-            echo "SOURCE_DOWN=1" >> "$GITHUB_ENV"
-            exit 0
+            soft_skip "主源不可达（manifest 拉取失败：$SRC）"
           fi
-          fetch_to "$SRC/?action=keybox"   dl/keybox.xml
-          fetch_to "$SRC/?action=packages" dl/packages.json
+          if ! fetch_to "$SRC/?action=keybox" dl/keybox.xml; then
+            soft_skip "主源 keybox 拉取失败"
+          fi
           # update.json 是 KSU 标准的更新描述（module.prop 的 updateJson 指向它）。
-          # 主源挂了也要能让管理器/模块读到，所以一起镜像。
-          fetch_to "$SRC/?action=update"   dl/update.json || echo "[!] update.json 缺失（主源未生成？）"
+          # 主源挂了也要能让管理器/模块读到，所以一起镜像；失败只告警（保留镜像旧版）。
+          if ! fetch_to "$SRC/?action=update" dl/update.json; then
+            echo "::warning::update.json 拉取失败（保留镜像旧版）"
+            rm -f dl/update.json
+          fi
 
           # Ed25519 公钥（raw32 base64）-> PEM（前缀是固定的 DER 头，12 字节整除 3 可直接拼）
           { echo "-----BEGIN PUBLIC KEY-----"; echo "MCowBQYDK2VwAyEA${PUB}"; echo "-----END PUBLIC KEY-----"; } > pub.pem
@@ -76,25 +105,84 @@ jobs:
             openssl pkeyutl -verify -rawin -pubin -inkey pub.pem -sigfile sig.bin -in "$1" >/dev/null
           }
 
-          verify dl/keybox.xml "$(jq -r '.keybox.signature' dl/manifest.json)"
+          # 验签失败 = 数据不可信：必须红，不能静默跳过（区别于「拉不下来」）
+          if ! verify dl/keybox.xml "$(jq -r '.keybox.signature' dl/manifest.json)"; then
+            echo "::error::keybox 验签失败（manifest 与 keybox 不匹配，可能被篡改或主源正在更新）"
+            exit 1
+          fi
           echo "[✓] keybox 验签通过"
 
           MURL="$(jq -r '.module.url' dl/manifest.json)"
-          fetch_to "$MURL" dl/module.zip
-          verify dl/module.zip "$(jq -r '.module.signature' dl/manifest.json)"
+          if ! fetch_to "$MURL" dl/module.zip; then
+            soft_skip "module.zip 拉取失败"
+          fi
+          if ! verify dl/module.zip "$(jq -r '.module.signature' dl/manifest.json)"; then
+            echo "::error::module.zip 验签失败（可能被篡改）"
+            exit 1
+          fi
           echo "[✓] module.zip 验签通过"
 
-          jq -r '.modules | to_entries[] | "\(.key)\t\(.value.url)\t\(.value.signature)"' dl/packages.json |
-          while IFS=$'\t' read -r name url sig; do
-            [ -n "$name" ] || continue
-            fetch_to "$url" "dl/$name"
-            verify "dl/$name" "$sig"
-            echo "[✓] $name 验签通过"
-          done
+          # ---- 组件：清单 + 包（best-effort，失败只跳过组件部分、不拖垮核心数据）----
+          # 2026-12-16：原逻辑只要有一个组件超时就整轮失败，连 manifest/keybox/module 都不更新。
+          # 现在：组件批次失败只保留上一版 packages.json 与 release 资产，核心数据照常发布。
+          components_ok=1
+          if ! fetch_to "$SRC/?action=packages" dl/packages.json; then
+            echo "::warning::packages.json 拉取失败，本轮保留镜像旧版组件清单与组件资产"
+            rm -f dl/packages.json
+            components_ok=0
+          fi
+          if [ "$components_ok" = 1 ] && ! jq -e '.modules' dl/packages.json >/dev/null 2>&1; then
+            echo "::warning::packages.json 解析失败，本轮保留镜像旧版组件清单与组件资产"
+            rm -f dl/packages.json
+            components_ok=0
+          fi
+
+          : > dl/.to-upload
+          if [ "$components_ok" = 1 ]; then
+            # 上一版镜像清单 + mirror release 现有资产列表：
+            # 内容没变且 release 里已有资产 -> 跳过下载/上传。既省掉每 30 分钟 ~18MB 往返，
+            # 也避免弱网下为「根本没变」的组件反复超时失败（2026-12-16 事故正是如此）。
+            curl -fsSL --connect-timeout 15 --max-time 60 "$RAW/packages.json" -o dl/packages.prev.json 2>/dev/null || : > dl/packages.prev.json
+            gh api "repos/${GITHUB_REPOSITORY}/releases/tags/mirror" --jq '.assets[] | [.name, (.size|tostring)] | @tsv' > dl/.release-assets.tsv 2>/dev/null || : > dl/.release-assets.tsv
+
+            : > dl/.comp-failed
+            jq -r '.modules | to_entries[] | "\(.key)\t\(.value.url)\t\(.value.signature)\t\(.value.size // 0)\t\(.value.sha256 // "")"' dl/packages.json > dl/.pkglist.tsv
+            while IFS=$'\t' read -r name url sig size sha; do
+              [ -n "$name" ] || continue
+              prev_sha="$(jq -r --arg k "$name" '.modules[$k].sha256 // ""' dl/packages.prev.json 2>/dev/null || echo "")"
+              asset_size="$(awk -F'\t' -v n="$name" '$1==n {print $2; exit}' dl/.release-assets.tsv 2>/dev/null || echo "")"
+              if [ -n "$sha" ] && [ "$prev_sha" = "$sha" ] && [ -n "$asset_size" ] && [ "$asset_size" = "$size" ]; then
+                echo "[=] $name 内容未变且 mirror 资产已在（${size} 字节），跳过"
+                continue
+              fi
+              ok=0
+              if fetch_to "$url" "dl/$name" 5 && verify "dl/$name" "$sig"; then
+                ok=1
+                echo "$name" >> dl/.to-upload
+              else
+                # 主源慢/超时：退回 mirror release 里的上一版资产 —— 只有「内容没变」
+                # （sha 相同）时才会验签通过；变了就说明要新包，本轮只能跳过。
+                echo "  [!] 主源拉取 $name 失败，尝试 mirror release 旧资产"
+                rm -f "dl/$name"
+                if fetch_to "$REL/$name" "dl/$name" 3 && verify "dl/$name" "$sig"; then
+                  ok=1
+                  echo "[✓] $name 回退到 mirror 旧资产且验签通过（内容未变）"
+                fi
+              fi
+              if [ "$ok" = 1 ]; then
+                echo "[✓] $name 验签通过"
+              else
+                echo "::warning::组件 $name 拉取/验签失败，本轮不更新组件镜像（保留上一版）"
+                echo "$name" >> dl/.comp-failed
+              fi
+            done < dl/.pkglist.tsv
+            if [ -s dl/.comp-failed ]; then
+              components_ok=0
+              echo "  [i] 本轮失败组件: $(tr '\n' ' ' < dl/.comp-failed)"
+            fi
+          fi
 
           # 改写成自包含镜像 URL（签名覆盖的是文件字节，URL 改写不影响验签）
-          RAW="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/mirror-data/mirror"
-          REL="https://github.com/${GITHUB_REPOSITORY}/releases/download/mirror"
           jq --arg kb "$RAW/keybox.xml" --arg mz "$REL/module.zip" \
              '.keybox.url = $kb | .module.url = $mz' dl/manifest.json > mirror/manifest.json
           cp dl/keybox.xml mirror/keybox.xml
@@ -102,8 +190,14 @@ jobs:
           if [ -s dl/update.json ]; then
             jq --arg mz "$REL/module.zip" '.zipUrl = $mz' dl/update.json > mirror/update.json
           fi
-          jq --arg rel "$REL" '.modules |= with_entries(.value.url = ($rel + "/" + .key))' \
-             dl/packages.json > mirror/packages.json
+          # 组件清单：只有全部组件都就绪才更新；否则整批不动，避免清单指向的
+          # release 资产与实际字节不一致（客户端会验签失败）。
+          if [ "$components_ok" = 1 ]; then
+            jq --arg rel "$REL" '.modules |= with_entries(.value.url = ($rel + "/" + .key))' \
+               dl/packages.json > mirror/packages.json
+          else
+            echo "[!] 本轮不更新 mirror/packages.json（保留上一版）"
+          fi
 
       - name: 主源不可用时的陈旧度守卫
         if: env.SOURCE_DOWN == '1'
@@ -139,11 +233,24 @@ jobs:
           [ -s dl/manifest.json ] || { echo "本轮无新数据（主源不可达），跳过上传"; exit 0; }
           gh release create mirror --title "数据镜像" \
             --notes "由 mirror.yml 自动维护的已签名组件镜像；客户端验签后使用。" 2>/dev/null || true
-          for f in dl/*.zip dl/*.apk; do
-            [ -f "$f" ] || continue
-            gh release upload mirror "$f" --clobber
-            echo "uploaded $(basename "$f")"
-          done
+          # 核心包总是要传（新 manifest 里的 module.sha256 指向它）
+          gh release upload mirror dl/module.zip --clobber
+          echo "uploaded module.zip"
+          # 只有组件批次全部成功（mirror/packages.json 已生成）时才上传组件；
+          # 否则保留上一版资产，避免与镜像里的旧 packages.json 不匹配。
+          if [ -f mirror/packages.json ] && [ -f dl/.to-upload ]; then
+            while IFS= read -r name; do
+              [ -n "$name" ] || continue
+              if [ -f "dl/$name" ]; then
+                gh release upload mirror "dl/$name" --clobber
+                echo "uploaded $name"
+              else
+                echo "[!] 缺少 $name（应上传但文件不存在），跳过"
+              fi
+            done < dl/.to-upload
+          else
+            echo "组件批次本轮跳过，只上传 module.zip（组件资产保持上一版）"
+          fi
 
       - name: 提交 mirror 分支
         env:
@@ -161,7 +268,9 @@ jobs:
             (cd mirror-repo && git checkout --orphan mirror-data && git rm -rf . >/dev/null 2>&1 || true)
           fi
           mkdir -p mirror-repo/mirror
-          cp mirror/manifest.json mirror/keybox.xml mirror/packages.json mirror-repo/mirror/
+          cp mirror/manifest.json mirror/keybox.xml mirror-repo/mirror/
+          # packages.json 只在组件批次成功时才会生成；否则保留 mirror-data 里旧的那份
+          [ -f mirror/packages.json ] && cp mirror/packages.json mirror-repo/mirror/
           [ -f mirror/update.json ] && cp mirror/update.json mirror-repo/mirror/
           cd mirror-repo
           git config user.name "github-actions[bot]"
