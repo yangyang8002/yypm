@@ -3,7 +3,7 @@
   "version_code": 297,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-19 04:05:58",
+    "updated_at": "2026-12-19 07:36:10",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,9 +13,9 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-19 04:05:58",
+      "checked_at": "2026-12-19 07:36:10",
       "min_not_after": "2040-04-08",
-      "days_remaining": 4859,
+      "days_remaining": 4858,
       "cert_count": 6,
       "serial_count": 5,
       "serials": [
@@ -117,7 +117,7 @@
         "source": "keyboxstatus/2alL1ky",
         "sha256": "40b03d74e4bf0ece6dda71dd24dafe04b9511bf7b5cb0c575b0f825fdab0c79c",
         "size": 7051,
-        "days_remaining": 1378,
+        "days_remaining": 1377,
         "min_not_after": "2030-09-27"
       }
     ],
@@ -139,7 +139,7 @@
     "signature": "Y07l2DjqXQu3m/a9BY3POIUpnza0vD8wKmlGsuyEGxWFDFKiQUz0fJ2/UBdOIGUuCQ2PHHZVQrMj9da0dcp1AQ=="
   },
   "server": {
-    "updated_at": "2026-12-19 04:05:58",
+    "updated_at": "2026-12-19 07:36:10",
     "revoked_count": 517,
     "sources": [
       {
