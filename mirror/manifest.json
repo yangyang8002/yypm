@@ -3,7 +3,7 @@
   "version_code": 297,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-20 03:35:07",
+    "updated_at": "2026-12-20 06:30:33",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,9 +13,9 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-20 03:35:07",
+      "checked_at": "2026-12-20 06:30:33",
       "min_not_after": "2040-04-08",
-      "days_remaining": 4858,
+      "days_remaining": 4857,
       "cert_count": 6,
       "serial_count": 5,
       "serials": [
@@ -121,11 +121,11 @@
         "min_not_after": "2031-11-16"
       },
       {
-        "source": "keyboxstatus/BATR4224481431710191700017307",
-        "sha256": "ecc5dc209c94c75ecc9ba888f902d0835bb4d83018ec6c6edec93834537a85c4",
-        "size": 12733,
-        "days_remaining": 1377,
-        "min_not_after": "2030-09-27"
+        "source": "keyboxstatus/NR65kJaP",
+        "sha256": "6efb821357d7fff440112e16e53d6525a85057638596450bd345994ce4eaacd7",
+        "size": 12970,
+        "days_remaining": -210,
+        "min_not_after": "2026-05-25"
       }
     ],
     "revocation": {
@@ -146,7 +146,7 @@
     "signature": "Y07l2DjqXQu3m/a9BY3POIUpnza0vD8wKmlGsuyEGxWFDFKiQUz0fJ2/UBdOIGUuCQ2PHHZVQrMj9da0dcp1AQ=="
   },
   "server": {
-    "updated_at": "2026-12-20 03:35:07",
+    "updated_at": "2026-12-20 06:30:33",
     "revoked_count": 413,
     "sources": [
       {
@@ -170,7 +170,7 @@
         "why": ""
       },
       {
-        "source": "keyboxstatus/BATR4224481431710191700017307",
+        "source": "keyboxstatus/NR65kJaP",
         "ok": true,
         "why": ""
       }
