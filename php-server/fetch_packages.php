@@ -26,21 +26,24 @@ $accel   = (string)($cfg['github_accel'] ?? '');
 $timeout = (int)($cfg['timeout'] ?? 20);
 $ts = '[' . date('Y-m-d H:i:s') . ']';
 
-// ---- 每日检查节流（v2.8.15）----
-// update.sh 由宝塔计划任务每 30 分钟跑一次；但「查上游有没有新版」没必要这么勤：
-// ① GitHub 未认证 API 限流 60 次/小时，五个 GitHub 源 × 48 次/天 = 240 次，容易撞限；
-// ② 上游一天也就发一两次版。
-// 策略：整批「查上游」每 daily_check_hours（默认 24）小时一次；
-//      下载失败时不受节流限制（state 里有 last_error 就重试，下次 cron 立刻补）。
-$dailyHours = max(1, (int)($cfg['daily_check_hours'] ?? 24));
-$lastRunAt  = (int)($state['__meta']['checked_at'] ?? 0);
-$dueHours   = $lastRunAt > 0 ? (time() - $lastRunAt) / 3600 : 999;
-$hasError   = false;
+// ---- 组件更新检查节流（v2.8.18：24h -> 2h）----
+// update.sh 由宝塔计划任务每 30 分钟跑一次。「查上游有没有新版」既不能太勤也不能太懒：
+// ① 不能每 30 分钟全量查：GitHub 未认证 API 限流 60 次/小时，6 个源 × 48 次/天 = 288 次；
+// ② 也不能一天一次：上游发版后要等一天才进清单。
+// 策略：整批「查上游」每 component_check_hours（默认 2）小时一次；
+//      下载失败时不受节流限制（state 里有 last_error 就下次 cron 立刻补）。
+// 对齐：cron 在 :00/:30 触发，给 5 分钟容差 —— 否则 2h 档位会漂移成 2.5h
+//      （如 00:30 检查完，02:30 差几秒没到期被跳过，03:00 才跑，此后每 2.5h 一轮）。
+$intervalHours = max(1, (int)($cfg['component_check_hours'] ?? $cfg['daily_check_hours'] ?? 2));
+$intervalSec   = $intervalHours * 3600;
+$lastRunAt     = (int)($state['__meta']['checked_at'] ?? 0);
+$elapsedSec    = $lastRunAt > 0 ? (time() - $lastRunAt) : PHP_INT_MAX;
+$hasError      = false;
 foreach ($state as $__k => $__v) {
     if (is_array($__v) && !empty($__v['error_count'])) { $hasError = true; break; }
 }
-if ($dueHours < $dailyHours && !$hasError) {
-    echo "{$ts} 每日检查未到期（上次 " . date('Y-m-d H:i', $lastRunAt) . "，间隔 {$dailyHours}h），跳过\n";
+if ($elapsedSec < $intervalSec - 300 && !$hasError) {
+    echo "{$ts} 组件更新检查未到期（上次 " . date('Y-m-d H:i', $lastRunAt) . "，间隔 {$intervalHours}h），跳过\n";
     exit(0);
 }
 if ($hasError) echo "{$ts} 存在此前失败的组件，本轮强制重试\n";
@@ -217,7 +220,7 @@ foreach ($sources as $name => $src) {
 $state['__meta'] = [
     'checked_at' => time(),
     'checked_human' => date('Y-m-d H:i:s'),
-    'interval_h' => $dailyHours,
+    'interval_h' => $intervalHours,
 ];
 file_put_contents($stateFile, json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-echo "{$ts} 每日检查完成（下次 " . date('Y-m-d H:i', time() + $dailyHours * 3600) . "）\n";
+echo "{$ts} 组件更新检查完成（间隔 {$intervalHours}h，下次约 " . date('Y-m-d H:i', time() + $intervalSec) . "）\n";
