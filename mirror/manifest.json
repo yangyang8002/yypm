@@ -3,7 +3,7 @@
   "version_code": 297,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-21 09:00:22",
+    "updated_at": "2026-12-21 16:31:07",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-21 09:00:22",
+      "checked_at": "2026-12-21 16:31:07",
       "min_not_after": "2040-04-08",
       "days_remaining": 4856,
       "cert_count": 6,
@@ -114,9 +114,9 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxhub/keybox_a559b37977",
-        "sha256": "cb00cc692b6f0d3ea1f056b635868e0f2ad898e3493bdb3896d6bb114dcc7d06",
-        "size": 12770,
+        "source": "keyboxhub/keybox_a62f1e8b8e",
+        "sha256": "1a8c3cf61dcaf7984b186fd69b710315bb84aa686f91b65b12cba6f36e4fe3dc",
+        "size": 12750,
         "days_remaining": 1790,
         "min_not_after": "2031-11-16"
       },
@@ -146,7 +146,7 @@
     "signature": "Y07l2DjqXQu3m/a9BY3POIUpnza0vD8wKmlGsuyEGxWFDFKiQUz0fJ2/UBdOIGUuCQ2PHHZVQrMj9da0dcp1AQ=="
   },
   "server": {
-    "updated_at": "2026-12-21 09:00:22",
+    "updated_at": "2026-12-21 16:31:07",
     "revoked_count": 517,
     "sources": [
       {
@@ -165,7 +165,7 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub/keybox_a559b37977",
+        "source": "keyboxhub/keybox_a62f1e8b8e",
         "ok": true,
         "why": ""
       },
