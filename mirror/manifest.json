@@ -3,7 +3,7 @@
   "version_code": 297,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-24 16:30:38",
+    "updated_at": "2026-12-25 00:02:09",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-24 16:30:38",
+      "checked_at": "2026-12-25 00:02:09",
       "min_not_after": "2040-04-08",
       "days_remaining": 4853,
       "cert_count": 6,
@@ -114,18 +114,18 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxstatus/KPZ1iysJ",
-        "sha256": "5cf01395b84285aeec15e5172b93cae72f56db7bf43daedebc1dfbfb5a09f734",
-        "size": 12735,
-        "days_remaining": 1910,
-        "min_not_after": "2032-03-18"
+        "source": "keyboxstatus/BATR4224481431710191700017307",
+        "sha256": "ecc5dc209c94c75ecc9ba888f902d0835bb4d83018ec6c6edec93834537a85c4",
+        "size": 12733,
+        "days_remaining": 1372,
+        "min_not_after": "2030-09-27"
       },
       {
-        "source": "keyboxhub/keybox_a5f598f90f",
-        "sha256": "e81e9417849b078399a7e4e9bafd0518e67af4422ef971e8becd4573a505b48a",
-        "size": 12762,
-        "days_remaining": 1107,
-        "min_not_after": "2030-01-05"
+        "source": "keyboxhub/keybox_aa02a166fc",
+        "sha256": "e0939826df3089fe995c6c07f669b79359c4dc6746d6047bdf0c59cfc564999a",
+        "size": 12746,
+        "days_remaining": 1219,
+        "min_not_after": "2030-04-27"
       }
     ],
     "revocation": {
@@ -146,13 +146,13 @@
     "signature": "Y07l2DjqXQu3m/a9BY3POIUpnza0vD8wKmlGsuyEGxWFDFKiQUz0fJ2/UBdOIGUuCQ2PHHZVQrMj9da0dcp1AQ=="
   },
   "server": {
-    "updated_at": "2026-12-24 16:30:38",
+    "updated_at": "2026-12-25 00:02:09",
     "revoked_count": 413,
     "sources": [
       {
         "source": "yurikey",
         "ok": false,
-        "why": "下载失败"
+        "why": "没有一条完整的有效证书链"
       },
       {
         "source": "integritybox",
@@ -165,12 +165,12 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub/keybox_a5f598f90f",
+        "source": "keyboxhub/keybox_aa02a166fc",
         "ok": true,
         "why": ""
       },
       {
-        "source": "keyboxstatus/KPZ1iysJ",
+        "source": "keyboxstatus/BATR4224481431710191700017307",
         "ok": true,
         "why": ""
       }
