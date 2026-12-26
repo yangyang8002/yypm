@@ -1,9 +1,9 @@
 {
-  "version": "v2.8.18",
-  "version_code": 298,
+  "version": "v2.8.19",
+  "version_code": 299,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-26 20:06:50",
+    "updated_at": "2026-12-26 20:50:34",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-26 20:06:50",
+      "checked_at": "2026-12-26 20:50:34",
       "min_not_after": "2040-04-08",
       "days_remaining": 4851,
       "cert_count": 6,
@@ -114,18 +114,18 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxstatus/hbzFmkYe",
-        "sha256": "1bd1af6ea9439ac632498b97aa83ef4d4f2d625036818e97b03e42dfc197f91f",
-        "size": 12723,
-        "days_remaining": 2089,
-        "min_not_after": "2032-09-15"
+        "source": "keyboxstatus/e13lwsP4",
+        "sha256": "b6b38efc901ce5b7df1dc63e5669ecc6df3b7deef8b74ae7fcc6f435e31da3b5",
+        "size": 12712,
+        "days_remaining": 1454,
+        "min_not_after": "2030-12-20"
       },
       {
-        "source": "keyboxhub/keybox_a62f1e8b8e",
-        "sha256": "1a8c3cf61dcaf7984b186fd69b710315bb84aa686f91b65b12cba6f36e4fe3dc",
-        "size": 12750,
-        "days_remaining": 1785,
-        "min_not_after": "2031-11-16"
+        "source": "keyboxhub/keybox_a5f598f90f",
+        "sha256": "e81e9417849b078399a7e4e9bafd0518e67af4422ef971e8becd4573a505b48a",
+        "size": 12762,
+        "days_remaining": 1105,
+        "min_not_after": "2030-01-05"
       }
     ],
     "revocation": {
@@ -140,13 +140,13 @@
     "sign_public": "4+b3y4zvxtwJrNYDvD/1sCOy+rABnw5AbD3ivXpSg+E="
   },
   "module": {
-    "sha256": "8ec8e304e3062275d2b354ff72b5d56d8d714b923096dde726057268941f1050",
-    "size": 919131,
+    "sha256": "64c5a88070312b00dc283770cb6340db64d01e76d3a96df8c486d2c1ab45e13f",
+    "size": 919218,
     "url": "https://github.com/yangyang8002/yypm/releases/download/mirror/module.zip",
-    "signature": "pKkCRsTR76PHcuuymyq9C9RBIDpevBdBxW4VGxUyAkXPUR2OVq4QzPDwAtTPJ3NGwIGqtWvSaA7fwDzviymkBA=="
+    "signature": "EZ2HHi6ZYiUnkgK33Tjx39W86fsBVm19TNyxuEWkB3EB8GGhzisbklSFyDKAcuz5eKh4zIygbgPgCmoDNfalCg=="
   },
   "server": {
-    "updated_at": "2026-12-26 20:06:50",
+    "updated_at": "2026-12-26 20:50:34",
     "revoked_count": 413,
     "sources": [
       {
@@ -165,12 +165,12 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub/keybox_a62f1e8b8e",
+        "source": "keyboxhub/keybox_a5f598f90f",
         "ok": true,
         "why": ""
       },
       {
-        "source": "keyboxstatus/hbzFmkYe",
+        "source": "keyboxstatus/e13lwsP4",
         "ok": true,
         "why": ""
       }
