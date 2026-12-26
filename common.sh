@@ -619,16 +619,38 @@ risk_apps_autohide() {
 # 反挂 D 级作弊包 + 用户隐藏列表里的应用）。
 # 归属规则：配置里有我们的模板名（yypm-auto）才算我们写的；用户自己配过
 # （文件非空且无标记）绝不覆盖；用户删掉我们的模板后视为用户接管，不再重写。
-# configVersion 必须与服务端构建一致（oss-173 = 93），不符会被整份拒收。
+# configVersion 必须与服务端构建一致（oss-179 = 95；oss-175 起 95/94，93=oss-173）。
+# 不一致时 HMA-OSS 加载时会自动回写新版号（HMAService.reloadConfigFromFile），
+# 但每次都被改一次、还可能在迁移窗口丢配置 —— 所以跟着服务端版本走。
 HMA_MOD_ID="hma_oss_zygisk"           # HMA-OSS 的模块 id（其 module.prop）
 HMA_TPL_NAME="yypm-auto"              # 我们的模板名 = 配置归属标记
 HMA_SCOPE_DEFAULT="com.chunqiunativecheck com.chunqiuna"    # 春秋检测真实包名（JinBei 修复工具硬编码实证）+ 旧称双保险
-HMA_CONFIG_VERSION=93                   # oss-173 的 JsonConfig.configVersion
+HMA_CONFIG_VERSION=95                   # oss-179 的 JsonConfig.configVersion
+# v2.8.18 Google Wallet 过检：Wallet 自己会做 root 检查（报「设备已 root」）。
+# 它也必须当「检测应用」对待 —— ① 进 HMA-OSS 作用域（隐藏 root 管理器/MT 等）；
+# ② 进 TEESimulator target.txt（它的密钥认证走模拟，而不是直通真 TEE 看到未锁 BL）。
+WALLET_PKG="com.google.android.apps.walletnfcrel"
+WALLET_TARGET_APPS="com.google.android.apps.walletnfcrel com.google.android.gms com.android.vending"
 HMA_MGR_PKG="org.frknkrc44.hma_oss"  # 管理器应用包名（固定不改名）
 HMA_MODULES_DIR="/data/adb/modules"           # 以下三项允许测试覆盖
 HMA_STAGED_DIR="/data/adb/modules_update"
 HMA_MISC_DIR="/data/misc"
 KSU_BIN_DIR="/data/adb/ksu/bin"       # ksu 自带工具位（1.9 用，允许测试覆盖）
+
+# 生效的 HMA 作用域 = 用户/默认 hma_scope + Wallet（wallet_fix 默认 on）。
+# 用 helper 而不是直接改 HMA_SCOPE_DEFAULT：即使用户存过旧的 hma_scope（只有春秋），
+# 升级后也会自动带上 Wallet；不想让 HMA 对 Wallet 生效可 wallet_fix=off。
+hma_scope_list() {
+    local s
+    s=$(cfg_get hma_scope "$HMA_SCOPE_DEFAULT")
+    if [ "$(cfg_get wallet_fix on)" = "on" ]; then
+        case " $s " in
+            *" $WALLET_PKG "*) ;;
+            *) s="$s $WALLET_PKG" ;;
+        esac
+    fi
+    printf '%s\n' "$s"
+}
 
 # HMA-OSS 数据目录（服务首次启动时自建）；没有 = 服务还没跑起来
 hma_data_dir() {
@@ -671,7 +693,7 @@ hma_hidden_apps() {
 # 检测器把自己藏了 = 自查询/自启动被拦 = 打不开。
 hma_build_config() {
     local apps_json="" p first=1
-    local scope=" $(cfg_get hma_scope "$HMA_SCOPE_DEFAULT" | tr '\n' ' ') "
+    local scope=" $(hma_scope_list | tr '\n' ' ') "
     for p in $(hma_hidden_apps); do
         case "$scope" in *" $p "*) dbg "hma_build_config: 自排除 $p（scope 自身）"; continue ;; esac
         [ "$first" = "1" ] || apps_json="$apps_json,"
@@ -679,7 +701,7 @@ hma_build_config() {
         first=0
     done
     local scope_json="" s sfirst=1
-    for s in $(cfg_get hma_scope "$HMA_SCOPE_DEFAULT"); do
+    for s in $(hma_scope_list); do
         [ -n "$s" ] || continue
         [ "$sfirst" = "1" ] || scope_json="$scope_json,"
         scope_json="$scope_json\"$s\":{\"useWhitelist\":false,\"excludeSystemApps\":true,\"applyTemplates\":[\"$HMA_TPL_NAME\"]}"
@@ -1494,32 +1516,80 @@ target_txt_add() { # stdin: 包名列表（逗号/空白分隔都行）
     return 0
 }
 
-# ---- 4.5 自动把检测类应用并入 TrickyStore 目标清单（春秋检测项 26 整改）----
-# 为什么需要：春秋这类检测应用自己会发起密钥认证（key attestation）来验设备完整性。
-# 它不在 target.txt 里时，认证请求直通真实 TEE，真 TEE 一答就露馅（报 26）。
-# 所以光注入 keybox 不够 —— 必须把「检测方自己」也加进目标清单，让它的认证走模拟。
-# 名单内置、只增不删；config.prop 里 auto_target=off 可整体关闭。
+# ---- 4.5 自动把「检测方」并入 TEESimulator 目标清单（春秋项 26 + Google Wallet 过检）----
+# 为什么需要：检测应用自己会发起密钥认证（key attestation）来验设备完整性。
+# 不在 target.txt 里时，认证请求直通真实 TEE，真 TEE 一答就露馅（春秋报 26；Wallet 报 root）。
+# 所以光注入 keybox 不够 —— 必须把「检测方自己」也加进目标清单，让认证走模拟。
+# 名单内置、只增不删；auto_target=off 只关春秋名单，wallet_fix=off 只关 Wallet 名单。
 AUTO_TARGET_APPS="com.chunqiunativecheck com.chunqiuna"    # 真实包名在前，pm path 只对装了的生效
 
 auto_target_known_apps() {
-    if [ "$(cfg_get auto_target on)" = "off" ]; then
-        dbg "auto_target: off，跳过"
-        return 0
-    fi
+    local at wf
+    at=$(cfg_get auto_target on)
+    wf=$(cfg_get wallet_fix on)
     # 没有 TrickyStore 时 target.txt 无处可写，建空目录本身还会被当成「异常文件」
     [ -d "$TRICKY_DIR" ] || { dbg "auto_target: 无 TrickyStore，跳过"; return 0; }
+    local pkgs=""
+    [ "$at" = "off" ] || pkgs="$AUTO_TARGET_APPS"
+    [ "$wf" = "on" ] && pkgs="$pkgs $WALLET_TARGET_APPS"
+    if [ -z "$pkgs" ]; then
+        dbg "auto_target: auto_target=off 且 wallet_fix=off，跳过"
+        return 0
+    fi
     local pm; pm=$(pm_bin) || { dbg "auto_target: 无 pm，跳过"; return 0; }
     local p
-    for p in $AUTO_TARGET_APPS; do
+    for p in $pkgs; do
         # pm path 成功才算真的装了（包名出现在名单里 ≠ 设备上装着）
         "$pm" path "$p" </dev/null >/dev/null 2>&1 || continue
         # 已在清单里的不重复追加（target_txt_add 自身也查重，这里先挡一层）
         grep -qxF "$p" "$TT_FILE" 2>/dev/null && continue
         if printf '%s\n' "$p" | target_txt_add >/dev/null 2>&1; then
-            log "[✓] 已把检测应用加入密钥认证目标清单：$p（春秋等检测项 26 需要）"
+            case " $AUTO_TARGET_APPS " in
+                *" $p "*) log "[✓] 已把检测应用加入密钥认证目标清单：$p（春秋等检测项 26 需要）" ;;
+                *) log "[✓] 已把 $p 加入密钥认证目标清单（Google Wallet 过检：key attestation 走 TEESimulator 模拟）" ;;
+            esac
         fi
     done
     return 0
+}
+
+# ---- 4.6 Google Wallet 过检：状态与手动应用（v2.8.18）----
+# 「Google Wallet 显示设备已 root」= 三条路要同时堵：
+#   ① Play Integrity → PIF（服务端 auto → 自动装/更新）；
+#   ② 密钥认证 → Wallet/GMS/vending 在 TEESimulator target.txt；
+#   ③ 已装应用检查 → Wallet 在 HMA-OSS 作用域，隐藏 root 管理器等。
+# ②③ 由 auto_target_known_apps / hma_oss_autocfg 在开机/巡检自动维护；
+# 这里只做状态输出 + WebUI「立即应用」。
+wallet_installed() {
+    local pm
+    pm=$(pm_bin 2>/dev/null) || return 1
+    "$pm" path "$WALLET_PKG" </dev/null >/dev/null 2>&1
+}
+
+# PIF 目录允许测试覆盖（t.sh 用临时目录模拟已装 PIF）
+PIF_MODULE_DIR="${PIF_MODULE_DIR:-/data/adb/modules/playintegrityfix}"
+PIF_STAGED_DIR="${PIF_STAGED_DIR:-/data/adb/modules_update/playintegrityfix}"
+
+wallet_pif_vc() {
+    local d v
+    for d in "$PIF_MODULE_DIR" "$PIF_STAGED_DIR"; do
+        [ -f "$d/module.prop" ] || continue
+        v=$(vc_of "$d" 2>/dev/null)
+        [ -n "$v" ] && { echo "$v"; return 0; }
+    done
+    return 1
+}
+
+wallet_status_fields() {
+    echo "WALLET_FIX=$(cfg_get wallet_fix on)"
+    if wallet_installed; then echo "WALLET_INSTALLED=1"; else echo "WALLET_INSTALLED=0"; fi
+    local wv; wv=$(wallet_pif_vc 2>/dev/null)
+    echo "WALLET_PIF=${wv:-0}"
+    if grep -qxF "$WALLET_PKG" "$TT_FILE" 2>/dev/null; then echo "WALLET_TARGET=1"; else echo "WALLET_TARGET=0"; fi
+    case " $(hma_scope_list | tr '\n' ' ') " in
+        *" $WALLET_PKG "*) echo "WALLET_SCOPE=1" ;;
+        *) echo "WALLET_SCOPE=0" ;;
+    esac
 }
 
 # ---- 获取并挂载 keybox（manifest -> 判断有无变化 -> 校验 -> 验签 -> 写 tricky_store）----
@@ -2194,7 +2264,9 @@ echo_status() {
     # （隐藏应用列表已并入 HMA-OSS 名单自动维护，v2.8.5 起不再单独展示）
     echo "HMA_CFG=$(hma_cfg_state)"
     echo "HMA_APPS=$(hma_hidden_apps 2>/dev/null | grep -c . | tr -d ' ')"
-    echo "HMA_SCOPE=$(cfg_get hma_scope "$HMA_SCOPE_DEFAULT")"
+    echo "HMA_SCOPE=$(hma_scope_list | tr '\n' ' ' | sed 's/^ *//; s/ *$//')"
+    # v2.8.18 Google Wallet 过检状态（Wallet 报「设备已 root」时看这几项）
+    wallet_status_fields
     echo "KSU_PKG=$(ksu_manager_pkg 2>/dev/null || echo none)"
     echo "SUSFS_TOOL=$(susfs_tool >/dev/null 2>&1 && echo ready || echo none)"
     echo "HIDE_APPS_ENABLE=$(cfg_get hide_apps_enable off)"

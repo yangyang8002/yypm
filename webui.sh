@@ -401,7 +401,7 @@ case "${1:-status}" in
         while IFS= read -r line; do
             local k=${line%%=*} v=${line#*=}
             case "$k" in
-                auto_fetch|auto_bl|auto_debug|check_interval|pubkey_use|wifi_only|hide_apps_enable|hide_apps|deep_bl|abnormal_paths|anti_cheat|anti_cheat_ids|security_patch|abnormal_auto|risk_autohide|auto_target|mirror_urls|mirror_url_list|mirror_nodes|mirror_speed_test|mirror_test_ttl|hma_auto|hma_scope|susfs_harden|daily_check|debug)
+                auto_fetch|auto_bl|auto_debug|check_interval|pubkey_use|wifi_only|hide_apps_enable|hide_apps|deep_bl|abnormal_paths|anti_cheat|anti_cheat_ids|security_patch|abnormal_auto|risk_autohide|auto_target|mirror_urls|mirror_url_list|mirror_nodes|mirror_speed_test|mirror_test_ttl|hma_auto|hma_scope|susfs_harden|daily_check|wallet_fix|debug)
                     [ "$line" = "$k" ] && continue      # 没有 = 的裸键跳过
                     printf '%s=%s\n' "$k" "$v" >> "$TMP/cfg_clean.txt"
                     ;;
@@ -566,7 +566,7 @@ case "${1:-status}" in
         susfs_harden >/dev/null 2>&1
         echo "HMA_CFG=$(hma_cfg_state)"
         echo "HMA_APPS=$(hma_hidden_apps 2>/dev/null | grep -c . | tr -d ' ')"
-        echo "HMA_SCOPE=$(cfg_get hma_scope "$HMA_SCOPE_DEFAULT")"
+        echo "HMA_SCOPE=$(hma_scope_list | tr '\n' ' ' | sed 's/^ *//; s/ *$//')"
         echo "KSU_PKG=$(ksu_manager_pkg 2>/dev/null || echo none)"
         echo "SUSFS_TOOL=$(susfs_tool >/dev/null 2>&1 && echo ready || echo none)"
         ;;
@@ -623,6 +623,26 @@ case "${1:-status}" in
         log "[·] HMA 查询级隐藏自动配置已设为 ${2}"
         [ "${2:-}" = "on" ] && hma_oss_autocfg force
         echo "HMA_AUTO=$2"
+        ;;
+    wallet-fix-auto)
+        # v2.8.18 Google Wallet 过检开关（默认 on）。开/关都会立刻重写 HMA 作用域 +
+        # TEESimulator 目标清单；PIF 由服务端 auto 标记的自动安装/更新负责。
+        case "${2:-}" in on|off) cfg_set wallet_fix "$2" ;; *) echo "用法: wallet-fix-auto on|off"; exit 1 ;; esac
+        log "[·] Google Wallet 过检已设为 ${2}"
+        if [ "${2:-}" = "on" ]; then
+            auto_target_known_apps >/dev/null 2>&1
+            hma_oss_autocfg force >/dev/null 2>&1
+        fi
+        echo "WALLET_FIX=${2}"
+        ;;
+    wallet-fix)
+        # 立即应用 Wallet 过检：补齐 HMA 作用域 + TEESimulator 目标清单并回报状态。
+        # PIF 缺失/过旧看 WALLET_PIF；服务端已标 auto，下次巡检/「一键安装」会装。
+        auto_target_known_apps >/dev/null 2>&1
+        hma_oss_autocfg force >/dev/null 2>&1
+        wallet_status_fields
+        echo "HMA_CFG=$(hma_cfg_state)"
+        echo "HMA_SCOPE=$(hma_scope_list | tr '\n' ' ' | sed 's/^ *//; s/ *$//')"
         ;;
     ff-lspd-auto)
         case "${2:-}" in on|off) cfg_set ff_lspd_auto "$2" ;; *) echo "用法: ff-lspd-auto on|off"; exit 1 ;; esac

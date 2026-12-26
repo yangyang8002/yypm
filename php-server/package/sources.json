@@ -26,7 +26,8 @@
     "github_release": "KOWX712/PlayIntegrityFix",
     "asset_match": "PlayIntegrityFix_.*inject.*\\.zip$",
     "type": "ksu-module",
-    "note": "Play Integrity Fix（INJECT 分支；上游 KOWX712 接管的 chiteroman 项目）。默认不自动装：它改 prop/注入 zygisk，属于用户显式选择的伪装模块"
+    "note": "Play Integrity Fix（INJECT 分支；上游 KOWX712 接管的 chiteroman 项目）。v2.8.18 起自动安装/更新：Google Wallet 会用它过 Play Integrity，缺了或旧了会报「设备已 root」",
+    "auto": true
   },
   "LSPosed.zip": {
     "update_json": "https://lsposed.zip/update.json",

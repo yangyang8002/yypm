@@ -3,7 +3,7 @@
 # yypm Action 脚本 —— KernelSU 管理器里点「Action」触发
 # 下载 package 清单里所有模块 -> sha256 校验本体 -> 一起安装
 # =========================================================
-BASE_URL="https://your-server.example.com/api/kernelsu/module"
+BASE_URL="https://yangyang8002.xin/api/kernelsu/module"
 TMP="/data/adb/yypm/tmp"
 
 ui_print() { echo "$1"; }

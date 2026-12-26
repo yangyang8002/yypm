@@ -553,6 +553,11 @@ html[data-lockdown="1"] #acBanner{
   <div class="row"><span class="k">对检测应用隐藏</span><span class="v" id="hmaApps">-</span></div>
   <div class="row"><span class="k">安全补丁级别</span><span class="v" id="spState">-</span></div>
   <div class="row"><span class="k">SUSFS 加固</span><span class="v" id="hmaSusfs">-</span></div>
+  <div class="switch-row">
+    <div><div class="lab">Google Wallet 过检</div><div class="hint">Wallet 进 HMA 作用域 + TEESimulator 目标清单（防「设备已 root」）</div></div>
+    <div class="switch" id="walletFixSwitch"></div>
+  </div>
+  <div class="row"><span class="k"><span id="walletDot" class="dot off"></span>Google Wallet 过检</span><span class="v" id="walletState">-</span></div>
   <div class="row2">
     <button class="btn ghost" id="btnCqCheck"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg> 按春秋项自检</button>
     <button class="btn ghost" id="btnCqFix"><svg class="i" aria-hidden="true"><use href="#i-build"/></svg> 一键检测前预备</button>
@@ -560,6 +565,9 @@ html[data-lockdown="1"] #acBanner{
   <div class="row2">
     <button class="btn" id="btnHmaCfg"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg> 自动配置 HMA</button>
     <button class="btn ghost" id="btnHmaMgr"><svg class="i" aria-hidden="true"><use href="#i-pageview"/></svg> 打开 HMA 管理器</button>
+  </div>
+  <div class="row2">
+    <button class="btn ghost" id="btnWalletFix"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg> 立即应用 Wallet 过检</button>
   </div>
   <div class="row2">
     <button class="btn ghost" id="btnFuseSetup"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg> FuseFixer 配置</button>
@@ -1070,6 +1078,24 @@ async function refresh(useCache){
   document.getElementById('hmaState').textContent=hsMap[hcs]||'-';
   document.getElementById('hmaApps').textContent=(s.HMA_APPS&&s.HMA_APPS!=='0')?(s.HMA_APPS+' 个应用'):'-';
   document.getElementById('hmaSusfs').textContent=(s.SUSFS_TOOL==='ready')?'就绪（/data/adb 隐藏 + 挂载表 + 开机状态伪装）':'无（换个带 SUSFS 的内核可再藏一层）';
+  // ---- v2.8.18 Google Wallet 过检：Play Integrity(PIF) + TEE 密钥模拟 + HMA 作用域 ----
+  var wfOff=(s.WALLET_FIX==='off'), wInst=(s.WALLET_INSTALLED==='1');
+  var wPif=(s.WALLET_PIF&&s.WALLET_PIF!=='0')?s.WALLET_PIF:'';
+  var wTgt=(s.WALLET_TARGET==='1'), wScp=(s.WALLET_SCOPE==='1'), wUser=(s.HMA_CFG==='user');
+  var wEl=document.getElementById('walletState'), wDot=document.getElementById('walletDot');
+  document.getElementById('walletFixSwitch').classList.toggle('on',!wfOff);
+  if(!wInst){ wEl.textContent='未安装 Google Wallet'; wDot.className='dot off'; }
+  else if(wfOff){ wEl.textContent='已关闭（wallet_fix=off）'; wDot.className='dot off'; }
+  else if(wTgt&&wScp&&wPif&&!wUser){ wEl.innerHTML='<span class="pill ok">已就绪</span> PIF v'+esc(wPif)+' · TEE 目标 · HMA 作用域'; wDot.className='dot on'; }
+  else {
+    var wMiss=[];
+    if(!wPif)wMiss.push('PIF 未装/待更新（巡检自动装，或点「一键安装」）');
+    if(!wTgt)wMiss.push('未进 TEE 目标');
+    if(!wScp)wMiss.push('未进 HMA 作用域');
+    if(wUser)wMiss.push('HMA 为用户自配（需手动把 Wallet 加入作用域）');
+    wEl.textContent='待补齐：'+wMiss.join('、');
+    wDot.className='dot warn';
+  }
   // v2.8.8 对抗自动化逐项开关（对抗页每项独立开关，开机/巡检自动执行）
   document.getElementById('riskAutoSwitch').classList.toggle('on',s.RISK_AUTOHIDE==='on');
   document.getElementById('abnormalAutoSwitch').classList.toggle('on',s.ABNORMAL_AUTO==='on');
@@ -1568,6 +1594,20 @@ async function hmaCfg(){
     await refresh();
   }catch(e){log('自动配置异常: '+e.message,'err');}
   busyStop('btnHmaCfg');
+}
+async function walletFix(){
+  busyTick('btnWalletFix','应用中',Date.now());
+  log('===== Google Wallet 过检 =====','info');
+  try{
+    var r=await execT(MODDIR+'/webui.sh wallet-fix',20000);
+    var out=r.stdout||'';
+    out.split('\n').forEach(function(l){if(l.trim())log(l,'info');});
+    var m=parseKv(out);
+    log('Wallet 过检：TEE 目标 '+(m.WALLET_TARGET==='1'?'已覆盖':'未覆盖')+' · HMA 作用域 '+(m.WALLET_SCOPE==='1'?'已覆盖':'未覆盖')+' · PIF '+(m.WALLET_PIF&&m.WALLET_PIF!=='0'?('v'+m.WALLET_PIF):'未装/待更新'),'info');
+    toast('Wallet 过检配置已应用；列表/密钥类需重启后完全生效');
+    await refresh();
+  }catch(e){log('Wallet 过检异常: '+e.message,'err');}
+  busyStop('btnWalletFix');
 }
 async function hmaMgr(){
   try{
@@ -2397,6 +2437,7 @@ document.getElementById('btnBl').onclick=manualBl;
 document.getElementById('btnDebug').onclick=manualDebug;
 document.getElementById('btnHmaCfg').onclick=hmaCfg;
 document.getElementById('btnHmaMgr').onclick=hmaMgr;
+document.getElementById('btnWalletFix').onclick=walletFix;
 document.getElementById('btnDeepBl').onclick=deepBlNow;
 document.getElementById('deepBlSwitch').onclick=toggleDeepBl;
 // ---- v2.8.8 对抗自动化逐项开关：开 = 开机/巡检自动执行 + 切换即生效；关 = 只留手动按钮 ----
@@ -2413,6 +2454,7 @@ envAutoToggle('riskAutoSwitch','risk-auto','风险应用自动隐藏');
 envAutoToggle('abnormalAutoSwitch','abnormal-auto','异常痕迹自动清理');
 envAutoToggle('spAutoSwitch','sp-auto','安全补丁自动对齐');
 envAutoToggle('hmaAutoSwitch','hma-auto','HMA 隐藏自动配置');
+envAutoToggle('walletFixSwitch','wallet-fix-auto','Google Wallet 过检');
 envAutoToggle('ffLspdAutoSwitch','ff-lspd-auto','FuseFixer 自动配置');
 envAutoToggle('prepAutoSwitch','detect-prep-auto','检测前预备开机执行');
 envAutoToggle('susfsAutoSwitch','susfs-auto','SUSFS 自动加固');

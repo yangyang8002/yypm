@@ -73,6 +73,12 @@ keybox 不随模块分发，而是由服务端从多个公开上游源拉取、�
   判定三级：pm path → pm list → cmd package path）；FuseFixer 的 LSPosed 启用 +
   勾选系统框架由「FuseFixer 自动配置」开关开机自动直写（幂等：只 UPDATE enabled /
   INSERT OR IGNORE scope，写不进如实报错，绝不清库），WebUI 也有手动按钮
+- **Google Wallet 过检（v2.8.18）**：Google Wallet 会自己做 root 检查并报「设备已 root」。
+  修复把 Wallet 当检测方对待：① 自动纳入 HMA-OSS 作用域（root 管理器 / MT / LSPosed 管理器等
+  已装应用对它不可见）；② 自动把 Wallet + GMS + Play 商店加入 TEESimulator `target.txt`
+  （密钥认证走模拟，而不是直通真 TEE 看到未锁 BL）；③ 服务端把 PlayIntegrityFix 标为 `auto`，
+  缺失/过旧自动安装更新（Play Integrity 那一环）。WebUI「环境对抗」有独立开关 `wallet_fix`、
+  状态行和「立即应用 Wallet 过检」按钮。注意：仍需要设备能正常访问 Google 服务。
 - **默认更新源 = 自建服务器（v2.8.14）**：`module.prop` 加了标准字段
   `updateJson=https://yangyang8002.xin/api/kernelsu/module/?action=update`，
   服务端由 `update.php` 生成 KSU/Magisk 规范的 `update.json`（version / versionCode / zipUrl / changelog）。
@@ -173,6 +179,7 @@ keybox 不随模块分发，而是由服务端从多个公开上游源拉取、�
 | `ff_lspd_auto` | on | FuseFixer LSPosed 自动配置（v2.8.8） |
 | `detect_prep_auto` | on | 检测前预备开机执行（v2.8.8） |
 | `susfs_auto` | on | SUSFS 自动加固（v2.8.8） |
+| `wallet_fix` | on | Google Wallet 过检（v2.8.18）：HMA 作用域 + TEESimulator 目标 + PIF 自动装/更新 |
 | `mirror_urls` | on | 去中心化镜像开关 |
 | `mirror_url_list` | 内置 | 自定义镜像列表（空格分隔） |
 

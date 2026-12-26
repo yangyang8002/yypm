@@ -53,11 +53,13 @@ run_cycle() {
     [ "$(cfg_get abnormal_auto on)" = "on" ] && clean_abnormal >/dev/null 2>&1
     # 安全补丁级别对齐（春秋检测整改；与是否自动拉取无关，TrickyStore 不在时自动跳过）
     ensure_security_patch
-    # 把春秋等检测类应用并入 TrickyStore 目标清单（检测项 26：检测方自己的密钥认证也要走模拟）。
+    # 把春秋等检测类应用 + Google Wallet/GMS/Play 商店并入 TEESimulator 目标清单
+    # （春秋项 26 + Wallet 过检：检测方自己的密钥认证也要走模拟，否则直通真 TEE 看到未锁 BL）。
     # 放在巡检末尾：fetch_keybox 已跑完，TrickyStore 目录与 keybox 都已就绪；
     # 与是否自动拉取无关（拉取关了清单也要维护），函数内部会自行判断目录是否存在。
     auto_target_known_apps
     # HMA-OSS 自动配置（装完即用，不用打开管理 App 手配；名单变化自动跟进）
+    # v2.8.18：作用域默认多一个 Google Wallet（wallet_fix=on）——Wallet 隐藏 root 管理器等。
     hma_oss_autocfg
     # 清退被 HMA-OSS 取代的旧组件（hma-uidfake：打了 remove 标记，重启后由 KernelSU 清理）
     cleanup_replaced_mods
