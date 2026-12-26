@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26 16:01:52",
+  "updated_at": "2026-12-26 20:06:50",
   "count": 6,
   "modules": {
     "HMA-OSS.zip": {
@@ -31,6 +31,7 @@
       "url": "https://github.com/yangyang8002/yypm/releases/download/mirror/PlayIntegrityFix.zip",
       "signature": "dsYliV9eWVnA4gvEyt4W11vW7XG4mkhdexYizl6vvWcqAKpArXJoDgnUq9ic0uD6Pa84flRkWCKdXuHE646nAg==",
       "x-type": "ksu-module",
+      "x-auto": 1,
       "x-id": "playintegrityfix",
       "x-name": "Play Integrity Fix [INJECT]",
       "x-version": "v4.10-inject-s",
