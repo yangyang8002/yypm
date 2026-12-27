@@ -73,6 +73,97 @@ CACHE_DIR="$DATA_DIR/cache"
 CACHE_KEEP=3
 CACHE_MAX_AGE_DAYS=45
 
+# ---- 本机 RKP 签发（v2.8.20）：keybox 的第二种来源 ----
+# 默认来源仍是服务端（keybox_source=remote）。改成 device 后，fetch_keybox_safe 不再拉
+# 服务端 keybox，而是用 Duck ToolBox 的 rk-device 让本机 KeyMint TA 向 Google RKP
+# 申请一份【本机专属】keybox（私钥只在本机）。不是公开泄漏的 key，不会被连坐吊销。
+# 依赖：Duck ToolBox Lite（或 Full）>= 0.2.3 已装，能找到它的 bin/duckctl.sh。
+# 也兼容开发时解包到 /data/local/tmp/duck-lite 的临时目录。
+DEVICE_KEYBOX_CACHE="$DATA_DIR/device_keybox.xml"
+DEVICE_KEYBOX_RETRY_DAYS=3   # 超过这个天数就尝试重签；重签失败继续用旧的在有效期内的
+DUCKCTL_CANDIDATES="/data/adb/modules/duck-toolbox-lite/bin/duckctl.sh /data/adb/modules/duck-toolbox/bin/duckctl.sh /data/local/tmp/duck-lite/bin/duckctl.sh"
+
+duckctl_path() {
+    local p
+    for p in $DUCKCTL_CANDIDATES; do
+        [ -f "$p" ] && { echo "$p"; return 0; }
+    done
+    return 1
+}
+
+# 当前 keybox 来源（remote=服务端/默认；device=本机 RKP 签发）
+keybox_source() { cfg_get keybox_source remote; }
+
+device_keybox_valid() { # $1 = file
+    [ -s "$1" ] || return 1
+    grep -q '<AndroidAttestation>' "$1" 2>/dev/null || return 1
+    grep -q 'BEGIN CERTIFICATE' "$1" 2>/dev/null || return 1
+    grep -q 'BEGIN EC PRIVATE KEY' "$1" 2>/dev/null || return 1
+    return 0
+}
+
+# 把本机 keybox 挂到 TEESimulator（保留一份在 DATA_DIR，不会被服务端缓存覆盖）
+device_keybox_install() {
+    [ -s "$DEVICE_KEYBOX_CACHE" ] || return 1
+    mkdir -p "$TRICKY_DIR"
+    cp -f "$DEVICE_KEYBOX_CACHE" "$KEYBOX_DEST"
+    chmod 644 "$KEYBOX_DEST"
+    ensure_security_patch 2>/dev/null
+    log "[✓] 本机 RKP keybox 已挂载 ($(wc -c < "$KEYBOX_DEST" | tr -d ' ') 字节，$(sha256_of "$KEYBOX_DEST" | cut -c1-16))"
+    return 0
+}
+
+# 调 Duck ToolBox 的 Device RKP Issuer 签一份新的，成功则写入 DEVICE_KEYBOX_CACHE。
+# 输出 JSON 很大（内嵌 keybox 文本），落盘后用 sed 抠 keybox_path / ok。
+device_keybox_issue() {
+    local ctl out err kp ok dev
+    ctl=$(duckctl_path) || { log "[✗] 本机 RKP：未找到 Duck ToolBox 的 duckctl.sh（需要 Duck ToolBox Lite ≥ 0.2.3）"; return 1; }
+    mkdir -p "$TMP"
+    out="$TMP/duck_rkp.json"; err="$TMP/duck_rkp.err"
+    log "[·] 本机 RKP 签发：调用 Duck ToolBox（V2 失败会自动回退 AIDL V1，可能需 10-30 秒）"
+    if ! "$ctl" rkp-device provision --acknowledge-limitations --protocol auto > "$out" 2> "$err"; then
+        log "[✗] 本机 RKP 签发失败：$(tail -c 300 "$err" 2>/dev/null | tr '\n' ' ')"
+        return 1
+    fi
+    ok=false
+    grep -q '"ok":true' "$out" && ok=true
+    kp=$(sed -n 's/.*"keybox_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$out" | head -1)
+    [ "$ok" = "true" ] && [ -n "$kp" ] && [ -s "$kp" ] || { log "[✗] 本机 RKP 签发没有产出 keybox（ok=$ok）"; return 1; }
+    cp -f "$kp" "$TMP/device_keybox.new" || return 1
+    if ! device_keybox_valid "$TMP/device_keybox.new"; then log "[✗] 本机 RKP 签发产物格式不对，拒绝使用"; return 1; fi
+    cp -f "$TMP/device_keybox.new" "$DEVICE_KEYBOX_CACHE"
+    chmod 600 "$DEVICE_KEYBOX_CACHE"
+    dev=$(sed -n 's/.*"device_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$out" | head -1)
+    { echo "device_id=$dev"; echo "issued_at=$(date +%s)"; } > "$DATA_DIR/device_keybox.meta"
+    log "[✓] 本机 RKP 签发成功（DeviceID ${dev:-?}）"
+    return 0
+}
+
+# 设备来源的 keybox 周期：有可用的缓存就复用；超过 RETRY_DAYS 天尝试重签，失败仍用旧的。
+device_keybox_safe() {
+    local now mt age max_age
+    now=$(date +%s)
+    if [ -s "$DEVICE_KEYBOX_CACHE" ] && device_keybox_valid "$DEVICE_KEYBOX_CACHE"; then
+        mt=$(stat -c %Y "$DEVICE_KEYBOX_CACHE" 2>/dev/null)
+        case "$mt" in ''|*[!0-9]*) mt=0 ;; esac
+        age=$(( now - mt ))
+        max_age=$(( DEVICE_KEYBOX_RETRY_DAYS * 86400 ))
+        if [ "$mt" -eq 0 ] || [ "$age" -ge "$max_age" ]; then
+            device_keybox_issue || log "[!] 本机 RKP 重签失败，继续用本机已有的 keybox"
+        else
+            dbg "device_keybox_safe: 复用缓存（$((age / 3600))h 前签发）"
+        fi
+    else
+        device_keybox_issue || true
+    fi
+    if [ -s "$DEVICE_KEYBOX_CACHE" ] && device_keybox_valid "$DEVICE_KEYBOX_CACHE"; then
+        device_keybox_install
+        return 0
+    fi
+    log "[✗] 本机 RKP keybox 不可用（且没有可回退的旧缓存）"
+    return 1
+}
+
 # 下载重试（开机时网络往往尚未就绪，单次失败会白等一个周期）
 NET_RETRY=3
 NET_RETRY_DELAY=20
@@ -1695,6 +1786,11 @@ fetch_keybox() {
 #   - warning：照常注入，但把原因写进日志
 #   - valid/unknown：正常注入（unknown 兼容旧服务端）
 fetch_keybox_safe() {
+    # v2.8.20：keybox_source=device 时不走服务端，改由本机 KeyMint TA 向 Google RKP 签发
+    if [ "$(keybox_source)" = "device" ]; then
+        device_keybox_safe
+        return $?
+    fi
     if fetch_keybox; then
         local lvl=$(remote_validity_level)
         case "$lvl" in
@@ -2229,6 +2325,19 @@ echo_status() {
         echo "KEYBOX_SIZE=0"
         echo "KEYBOX_SHA256="
         echo "KEYBOX_UPDATED="
+    fi
+    echo "KEYBOX_SOURCE=$(keybox_source)"
+    if [ -s "$DEVICE_KEYBOX_CACHE" ]; then
+        echo "DEVICE_KEYBOX_EXISTS=1"
+        local _dk_mt _dk_now _dk_age
+        _dk_mt=$(stat -c %Y "$DEVICE_KEYBOX_CACHE" 2>/dev/null || echo 0)
+        case "$_dk_mt" in ''|*[!0-9]*) _dk_mt=0 ;; esac
+        _dk_now=$(date +%s)
+        _dk_age=$(( (_dk_now - _dk_mt) / 86400 ))
+        echo "DEVICE_KEYBOX_AGE_DAYS=$_dk_age"
+    else
+        echo "DEVICE_KEYBOX_EXISTS=0"
+        echo "DEVICE_KEYBOX_AGE_DAYS="
     fi
     # TEESimulator 是否安装
     if [ -d "/data/adb/modules/teesimulator" ] || [ -d "/data/adb/modules/TEESimulator" ] || [ -d "/data/adb/modules/tricky_store" ]; then

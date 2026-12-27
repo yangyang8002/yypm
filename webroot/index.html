@@ -422,6 +422,7 @@ html[data-lockdown="1"] #acBanner{
 <div class="card">
   <h2>Keybox 状态</h2>
   <div class="row"><span class="k">挂载状态</span><span class="v" id="kbMount">-</span></div>
+  <div class="row"><span class="k">keybox 来源</span><span class="v" id="kbSource">-</span></div>
   <div class="row"><span class="k"><span id="kbDot" class="dot off"></span>文件大小</span><span class="v" id="kbSize">-</span></div>
   <div class="row"><span class="k">SHA256</span><span class="v" id="kbSha">-</span></div>
   <div class="row"><span class="k">更新时间</span><span class="v" id="kbTime">-</span></div>
@@ -446,6 +447,8 @@ html[data-lockdown="1"] #acBanner{
   <h2>操作</h2>
   <button class="btn" id="btnFetch"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg> 手动获取并挂载 keybox</button>
   <button class="btn ghost" id="btnMount"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg> 挂载到 TEESimulator</button>
+  <button class="btn ghost" id="btnDeviceKeybox"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg> 本机 RKP 签发 keybox（Duck ToolBox）</button>
+  <p class="note">本机 RKP 签发：用本机 KeyMint TA 向 Google RKP 申请<b>本机专属</b> keybox（私钥只在本机，不是公开泄漏的 key）。需要已安装 Duck ToolBox Lite ≥ 0.2.3。点一次即切换到本机来源，重签/挂载都由本模块负责。</p>
 </div>
 </div>
 
@@ -572,6 +575,7 @@ html[data-lockdown="1"] #acBanner{
   <div class="row2">
     <button class="btn ghost" id="btnWalletFix"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg> 立即应用 Wallet 过检</button>
   </div>
+  <p class="note"><b>⚠️ LSPosed 模块作用域提醒：</b>任何 LSPosed 模块的作用域都<b>不要勾选 Google 服务应用</b>（GMS / Play 商店 / GSF / Google Wallet 等）。实测勾到 GMS 会把 Play Integrity 的 Device / Strong 打红——即使 keybox、PIF 都正常也没用。</p>
   <div class="row2">
     <button class="btn ghost" id="btnFuseSetup"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg> FuseFixer 配置</button>
     <button class="btn ghost" id="btnSpFix"><svg class="i" aria-hidden="true"><use href="#i-tune"/></svg> 立即对齐补丁</button>
@@ -1047,6 +1051,9 @@ async function refresh(useCache){
   document.getElementById('kbSize').textContent=(s.KEYBOX_SIZE||'0')+' 字节';
   var sha=s.KEYBOX_SHA256||'';document.getElementById('kbSha').textContent=sha?sha.slice(0,16)+'…':'-';
   document.getElementById('kbTime').textContent=s.KEYBOX_UPDATED||'-';
+  var ksrc=s.KEYBOX_SOURCE||'remote';
+  var ksrcEl=document.getElementById('kbSource');
+  if(ksrcEl) ksrcEl.innerHTML = ksrc==='device' ? '<span class="pill ok">本机 RKP 签发</span>' : '<span class="pill">服务端</span>';
   var tee=document.getElementById('teeState');
   tee.innerHTML=(s.TEESIMULATOR_INSTALLED==='1')?'<span class="pill ok">已安装</span>':'<span class="pill warn">未安装</span>';
   // 安全补丁级别对齐状态（春秋检测整改指引卡片）
@@ -1611,6 +1618,22 @@ async function walletFix(){
     await refresh();
   }catch(e){log('Wallet 过检异常: '+e.message,'err');}
   busyStop('btnWalletFix');
+}
+function deviceKeybox(){
+  ask('本机 RKP 签发 keybox？','将调用 Duck ToolBox 的 Device RKP Issuer，向 Google RKP 申请本机专属 keybox（约 10-30 秒）。\n\n之后 keybox 来源切换为「本机 RKP」，模块不再从服务端拉 keybox。',function(){ doDeviceKeybox(); });
+}
+async function doDeviceKeybox(){
+  busyTick('btnDeviceKeybox','本机签发中',Date.now());
+  log('===== 本机 RKP 签发 =====','info');
+  try{
+    var r=await jobExec('device-keybox');
+    var out=r.stdout||'';
+    out.split('\n').forEach(function(l){if(l.trim()&&l.indexOf('---STATUS')<0)log(l,'info');});
+    if(out.indexOf('KEYBOX=OK')>=0){ log('本机 RKP keybox 已签发并挂载；后续巡检会复用它（到期自动重签）','ok'); toast('本机 RKP 签发成功'); }
+    else { log('本机 RKP 签发失败（查看上方输出/运行日志）','err'); toast('本机 RKP 签发失败'); }
+    await refresh();
+  }catch(e){log('本机 RKP 签发异常: '+e.message,'err');}
+  busyStop('btnDeviceKeybox');
 }
 async function hmaMgr(){
   try{
@@ -2441,6 +2464,7 @@ document.getElementById('btnDebug').onclick=manualDebug;
 document.getElementById('btnHmaCfg').onclick=hmaCfg;
 document.getElementById('btnHmaMgr').onclick=hmaMgr;
 document.getElementById('btnWalletFix').onclick=walletFix;
+document.getElementById('btnDeviceKeybox').onclick=deviceKeybox;
 document.getElementById('btnDeepBl').onclick=deepBlNow;
 document.getElementById('deepBlSwitch').onclick=toggleDeepBl;
 // ---- v2.8.8 对抗自动化逐项开关：开 = 开机/巡检自动执行 + 切换即生效；关 = 只留手动按钮 ----

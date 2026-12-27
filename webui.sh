@@ -254,6 +254,29 @@ case "${1:-status}" in
         echo_status
         echo "---STATUS-END---"
         ;;
+    device-keybox)
+        # v2.8.20：keybox 的第二来源 —— 本机 KeyMint TA 向 Google RKP 申请「本机专属」keybox
+        # （Duck ToolBox 的 Device RKP Issuer）。成功后 keybox_source=device，后续周期不再
+        # 拉服务端 keybox（fetch_keybox_safe 走 device 分支）。
+        echo "[·] 调用 Duck ToolBox Device RKP Issuer（V2 失败自动回退 AIDL V1，约 10-30 秒）..."
+        cfg_set keybox_source device
+        if device_keybox_issue; then
+            device_keybox_install
+            echo "KEYBOX=OK"
+        else
+            echo "KEYBOX=FAIL"
+            tail -n 4 "$LOG" 2>/dev/null
+        fi
+        echo "---STATUS-BEGIN---"
+        echo_status
+        echo "---STATUS-END---"
+        ;;
+    keybox-source)
+        case "${2:-}" in
+            remote|device) cfg_set keybox_source "$2"; echo "KEYBOX_SOURCE=$2" ;;
+            *) echo "用法: keybox-source remote|device"; exit 1 ;;
+        esac
+        ;;
     auto)
         [ "$2" = "on" ] || [ "$2" = "off" ] || { echo "用法: auto on|off"; exit 1; }
         set_auto "$2"
@@ -401,7 +424,7 @@ case "${1:-status}" in
         while IFS= read -r line; do
             local k=${line%%=*} v=${line#*=}
             case "$k" in
-                auto_fetch|auto_bl|auto_debug|check_interval|pubkey_use|wifi_only|hide_apps_enable|hide_apps|deep_bl|abnormal_paths|anti_cheat|anti_cheat_ids|security_patch|abnormal_auto|risk_autohide|auto_target|mirror_urls|mirror_url_list|mirror_nodes|mirror_speed_test|mirror_test_ttl|hma_auto|hma_scope|susfs_harden|daily_check|wallet_fix|debug)
+                auto_fetch|auto_bl|auto_debug|check_interval|pubkey_use|wifi_only|hide_apps_enable|hide_apps|deep_bl|abnormal_paths|anti_cheat|anti_cheat_ids|security_patch|abnormal_auto|risk_autohide|auto_target|mirror_urls|mirror_url_list|mirror_nodes|mirror_speed_test|mirror_test_ttl|hma_auto|hma_scope|susfs_harden|daily_check|wallet_fix|keybox_source|debug)
                     [ "$line" = "$k" ] && continue      # 没有 = 的裸键跳过
                     printf '%s=%s\n' "$k" "$v" >> "$TMP/cfg_clean.txt"
                     ;;
