@@ -79,7 +79,7 @@ keybox 不随模块分发，而是由服务端从多个公开上游源拉取、�
   （密钥认证走模拟，而不是直通真 TEE 看到未锁 BL）；③ 服务端把 PlayIntegrityFix 标为 `auto`，
   缺失/过旧自动安装更新（Play Integrity 那一环）。WebUI「环境对抗」有独立开关 `wallet_fix`、
   状态行和「立即应用 Wallet 过检」按钮。注意：仍需要设备能正常访问 Google 服务。
-- **keybox 的第二种来源：本机 RKP 签发（v2.8.20）**：默认仍从服务端拉 keybox（`keybox_source=remote`）。
+- **keybox 的第二种来源：本机 RKP 签发（v2.9.0）**：默认仍从服务端拉 keybox（`keybox_source=remote`）。
   WebUI「操作」卡新增「本机 RKP 签发 keybox（Duck ToolBox）」按钮：调用 Duck ToolBox 的
   Device RKP Issuer，让**本机 KeyMint TA 向 Google RKP 申请一份本机专属 keybox**（V2 失败会自动回退
   AIDL V1），私钥只在本机、不是公开泄漏的 key，不会被连坐吊销。成功后 `keybox_source=device`，
@@ -189,7 +189,7 @@ keybox 不随模块分发，而是由服务端从多个公开上游源拉取、�
 | `detect_prep_auto` | on | 检测前预备开机执行（v2.8.8） |
 | `susfs_auto` | on | SUSFS 自动加固（v2.8.8） |
 | `wallet_fix` | on | Google Wallet 过检（v2.8.18）：HMA 作用域 + TEESimulator 目标 + PIF 自动装/更新 |
-| `keybox_source` | remote | keybox 来源：remote=服务端（默认）；device=本机 RKP 签发（Duck ToolBox，v2.8.20） |
+| `keybox_source` | remote | keybox 来源：remote=服务端（默认）；device=本机 RKP 签发（Duck ToolBox，v2.9.0） |
 | `mirror_urls` | on | 去中心化镜像开关 |
 | `mirror_url_list` | 内置 | 自定义镜像列表（空格分隔） |
 

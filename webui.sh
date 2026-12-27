@@ -255,7 +255,7 @@ case "${1:-status}" in
         echo "---STATUS-END---"
         ;;
     device-keybox)
-        # v2.8.20：keybox 的第二来源 —— 本机 KeyMint TA 向 Google RKP 申请「本机专属」keybox
+        # v2.9.0：keybox 的第二来源 —— 本机 KeyMint TA 向 Google RKP 申请「本机专属」keybox
         # （Duck ToolBox 的 Device RKP Issuer）。成功后 keybox_source=device，后续周期不再
         # 拉服务端 keybox（fetch_keybox_safe 走 device 分支）。
         echo "[·] 调用 Duck ToolBox Device RKP Issuer（V2 失败自动回退 AIDL V1，约 10-30 秒）..."

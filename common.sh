@@ -73,7 +73,7 @@ CACHE_DIR="$DATA_DIR/cache"
 CACHE_KEEP=3
 CACHE_MAX_AGE_DAYS=45
 
-# ---- 本机 RKP 签发（v2.8.20）：keybox 的第二种来源 ----
+# ---- 本机 RKP 签发（v2.9.0）：keybox 的第二种来源 ----
 # 默认来源仍是服务端（keybox_source=remote）。改成 device 后，fetch_keybox_safe 不再拉
 # 服务端 keybox，而是用 Duck ToolBox 的 rk-device 让本机 KeyMint TA 向 Google RKP
 # 申请一份【本机专属】keybox（私钥只在本机）。不是公开泄漏的 key，不会被连坐吊销。
@@ -1786,7 +1786,7 @@ fetch_keybox() {
 #   - warning：照常注入，但把原因写进日志
 #   - valid/unknown：正常注入（unknown 兼容旧服务端）
 fetch_keybox_safe() {
-    # v2.8.20：keybox_source=device 时不走服务端，改由本机 KeyMint TA 向 Google RKP 签发
+    # v2.9.0：keybox_source=device 时不走服务端，改由本机 KeyMint TA 向 Google RKP 签发
     if [ "$(keybox_source)" = "device" ]; then
         device_keybox_safe
         return $?

@@ -1,6 +1,6 @@
 id=yypm
 name=yypm
-version=v2.8.20
+version=v2.9.0
 versionCode=300
 updateJson=https://yangyang8002.xin/api/kernelsu/module/?action=update
 author=yangyang8002
