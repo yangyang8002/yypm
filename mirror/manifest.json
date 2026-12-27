@@ -1,9 +1,9 @@
 {
-  "version": "v2.8.19",
-  "version_code": 299,
+  "version": "v2.9.0",
+  "version_code": 300,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-27 19:32:00",
+    "updated_at": "2026-12-27 21:50:23",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-27 19:32:00",
+      "checked_at": "2026-12-27 21:50:23",
       "min_not_after": "2040-04-08",
       "days_remaining": 4850,
       "cert_count": 6,
@@ -133,19 +133,19 @@
     "sign_public": "4+b3y4zvxtwJrNYDvD/1sCOy+rABnw5AbD3ivXpSg+E="
   },
   "module": {
-    "sha256": "64c5a88070312b00dc283770cb6340db64d01e76d3a96df8c486d2c1ab45e13f",
-    "size": 919218,
+    "sha256": "bbfdc89c659a25ba6a1a6e95741828fc059b7e2c451e5556d1aa7d456ce6ba80",
+    "size": 921971,
     "url": "https://github.com/yangyang8002/yypm/releases/download/mirror/module.zip",
-    "signature": "EZ2HHi6ZYiUnkgK33Tjx39W86fsBVm19TNyxuEWkB3EB8GGhzisbklSFyDKAcuz5eKh4zIygbgPgCmoDNfalCg=="
+    "signature": "4Fof7/fEkSRY6RQ3yMHurr1l6XtwFJDTX3b/+VbMzlHgtWVe8aO3H4MAIJ/nReVNU/LnVQMz0zVQ8/bwMhVRAA=="
   },
   "server": {
-    "updated_at": "2026-12-27 19:32:00",
+    "updated_at": "2026-12-27 21:50:23",
     "revoked_count": 517,
     "sources": [
       {
         "source": "yurikey",
         "ok": false,
-        "why": "下载失败"
+        "why": "没有一条完整的有效证书链"
       },
       {
         "source": "integritybox",
