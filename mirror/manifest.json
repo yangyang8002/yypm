@@ -3,7 +3,7 @@
   "version_code": 299,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-27 07:00:19",
+    "updated_at": "2026-12-27 13:01:21",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-27 07:00:19",
+      "checked_at": "2026-12-27 13:01:21",
       "min_not_after": "2040-04-08",
       "days_remaining": 4850,
       "cert_count": 6,
@@ -114,26 +114,19 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxhub/keybox_a5f598f90f",
-        "sha256": "e81e9417849b078399a7e4e9bafd0518e67af4422ef971e8becd4573a505b48a",
-        "size": 12762,
-        "days_remaining": 1104,
-        "min_not_after": "2030-01-05"
-      },
-      {
-        "source": "keyboxstatus/NR65kJaP",
-        "sha256": "6efb821357d7fff440112e16e53d6525a85057638596450bd345994ce4eaacd7",
-        "size": 12970,
-        "days_remaining": -217,
-        "min_not_after": "2026-05-25"
+        "source": "keyboxhub/keybox_aa02a166fc",
+        "sha256": "e0939826df3089fe995c6c07f669b79359c4dc6746d6047bdf0c59cfc564999a",
+        "size": 12746,
+        "days_remaining": 1216,
+        "min_not_after": "2030-04-27"
       }
     ],
     "revocation": {
-      "source": "kimmyxyc(缓存)",
-      "count": 413,
+      "source": "purainity(缓存)",
+      "count": 517,
       "fresh": true,
-      "fetched_at": 1798257604,
-      "checked": 413,
+      "fetched_at": 1798345819,
+      "checked": 517,
       "tried": []
     },
     "signature": "VecuiNmqbIvInAf+8pM4KF+bHyyL8S4tO82UbODg7cVHJ9ss01NNXh+gL7Jo3x/L8giSv3i1+BvUuOSLfsu7Bw==",
@@ -146,13 +139,13 @@
     "signature": "EZ2HHi6ZYiUnkgK33Tjx39W86fsBVm19TNyxuEWkB3EB8GGhzisbklSFyDKAcuz5eKh4zIygbgPgCmoDNfalCg=="
   },
   "server": {
-    "updated_at": "2026-12-27 07:00:19",
-    "revoked_count": 413,
+    "updated_at": "2026-12-27 13:01:21",
+    "revoked_count": 517,
     "sources": [
       {
         "source": "yurikey",
         "ok": false,
-        "why": "下载失败"
+        "why": "没有一条完整的有效证书链"
       },
       {
         "source": "integritybox",
@@ -165,19 +158,19 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub/keybox_a5f598f90f",
+        "source": "keyboxhub/keybox_aa02a166fc",
         "ok": true,
         "why": ""
       },
       {
-        "source": "keyboxstatus/NR65kJaP",
-        "ok": true,
-        "why": ""
+        "source": "keyboxstatus",
+        "ok": false,
+        "why": "目录取样失败"
       }
     ],
     "candidate_count": 6,
-    "valid_count": 3,
-    "upstream_valid": 2,
+    "valid_count": 2,
+    "upstream_valid": 1,
     "pinned": true
   }
 }
