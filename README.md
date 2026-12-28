@@ -85,6 +85,7 @@ keybox 不随模块分发，而是由服务端从多个公开上游源拉取、�
   AIDL V1），私钥只在本机、不是公开泄漏的 key，不会被连坐吊销。成功后 `keybox_source=device`，
   定时巡检只复用/到期重签（>3 天尝试重签），不再拉服务端 keybox。依赖 Duck ToolBox Lite ≥ 0.2.3
   （模块自动找 `bin/duckctl.sh`）。本机专属 keybox 只应留在这台设备，**不要上传/分享**。
+- **v2.9.1**：修 `webui.sh` / `common.sh` 丢执行位时 WebUI 全空白（所有开关显示关闭）——`service.sh` 开机自愈 chmod；device 模式下 keybox 自检不再与服务端比对（两者互不冲突）。
   > ⚠️ **LSPosed 作用域提醒（2026-12-27 真机实测）**：任何 LSPosed 模块的作用域都**不要勾选任何
   > Google 服务应用**（GMS / Play 商店 / GSF / Google Wallet 等）。勾到 GMS 会把 Play Integrity
   > 的 Device / Strong 打红 —— 即使 keybox、PIF 都正常也没用。

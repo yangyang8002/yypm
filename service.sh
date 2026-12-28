@@ -10,6 +10,9 @@
 # 而是按 common.sh 里的 RETRY_STEPS 退避后提前重试。
 # =========================================================
 MODDIR="${0%/*}"
+# v2.9.1：手工热替换文件可能丢失执行位。WebUI 的 ksu.exec 直接 exec webui.sh，
+# 644 会让 status 等全部失败（页面 v- / 日志空 / 所有开关显示关闭）。开机自愈。
+chmod 755 "$MODDIR/webui.sh" "$MODDIR/common.sh" "$MODDIR/action.sh" "$MODDIR/service.sh" 2>/dev/null
 . "$MODDIR/common.sh"
 
 # 每轮要做的事。整轮里只有 keybox 拉取算"关键失败"（失败才触发提前重试）；

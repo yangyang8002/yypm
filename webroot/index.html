@@ -1141,6 +1141,10 @@ async function refresh(useCache){
   var age=s.KEYBOX_AGE_DAYS, fresh=document.getElementById('kbFresh');
   if(s.KEYBOX_MOUNTED!=='1'){fresh.textContent='-';}
   else if(age===''||age===undefined){fresh.textContent='-';}
+  else if(ksrc==='device'){
+    var ddv=parseInt(age,10)||0;
+    fresh.innerHTML=(ddv<3)?('<span class="pill ok">'+ddv+' 天前本机 RKP 签发</span>'):('<span class="pill warn2">'+ddv+' 天前本机 RKP 签发（将自动重签）</span>');
+  }
   else{
     var d=parseInt(age,10)||0;
     var latest=(s.KEYBOX_LATEST==='1');
@@ -1220,14 +1224,16 @@ async function refresh(useCache){
   // ---- 服务端有效性（①）----
   var lvl=s.SERVER_VALIDITY||'unknown';
   var vd=document.getElementById('valDot'), vb=document.getElementById('kbValid');
-  if(lvl==='valid'){vd.className='dot on';vb.innerHTML='<span class="pill ok">有效</span>';}
+  if(ksrc==='device'){vd.className='dot on';vb.innerHTML='<span class="pill ok">本机 RKP</span>';}
+  else if(lvl==='valid'){vd.className='dot on';vb.innerHTML='<span class="pill ok">有效</span>';}
   else if(lvl==='warning'){vd.className='dot warn';vb.innerHTML='<span class="pill warn2">注意</span>';}
   else if(lvl==='invalid'){vd.className='dot warn';vb.innerHTML='<span class="pill err">已失效</span>';}
   else {vd.className='dot off';vb.innerHTML='<span class="pill">未校验</span>';}
   var days=s.SERVER_DAYS||'';
   var reason=s.SERVER_REASON||'';
   var exp=document.getElementById('kbExpiry');
-  if(days!=='')exp.textContent='剩余 '+days+' 天'+(reason?('（'+reason+'）'):'');
+  if(ksrc==='device')exp.textContent='本机 RKP 证书（见下方自检）';
+  else if(days!=='')exp.textContent='剩余 '+days+' 天'+(reason?('（'+reason+'）'):'');
   else exp.textContent=reason||'-';
 
   // ---- 服务端信息（④）----
@@ -2157,6 +2163,12 @@ function renderKb(rep,g){
     h+=kbRow('私钥类型',g('KEYBOX_LOCAL_KEYALG'));
     h+=kbRow('sha256',String(localSha).slice(0,32)+'…');
   }
+  if(g('KEYBOX_SOURCE')==='device'){
+    h+='<h3 class="sect">模式</h3>';
+    h+='<p class="note">'+kbTag('本机 RKP 签发','ok')+' 当前 keybox 由本机 KeyMint TA 向 Google RKP 申请（device 模式），私钥只在本机。'
+      +'它<b>不与服务端 keybox 比对</b>：服务端那份只给 remote 模式用，两者互不冲突，也不需要修复。</p>';
+    return h;
+  }
 
   h+='<h3 class="sect">与服务端比对</h3>';
   if(!srvSha){
@@ -2257,6 +2269,7 @@ function kbAgeAdvice(rep){
 function kbFix(rep,g){
   var exists=g('KEYBOX_EXISTS')==='1';
   var localSha=g('KEYBOX_LOCAL_SHA'), srvSha=g('KEYBOX_SERVER_SHA');
+  if(g('KEYBOX_SOURCE')==='device') return {can:false,why:'当前是本机 RKP 签发（device）模式，不与服务端 keybox 比对 —— 无需修复'};
   if(!srvSha) return {can:false,why:'取不到服务端报告，无法修复（先在「更新」页确认能连上服务器）'};
   if(!exists) return {can:true,why:'设备上还没有 keybox，可以直接从服务端拉一份注入'};
   if(localSha!==srvSha) return {can:true,why:'设备上这份与服务端不一致，可以重新对齐'};

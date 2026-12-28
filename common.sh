@@ -3520,6 +3520,17 @@ keybox_audit() {
     echo "KEYBOX_LOCAL_DEVICEID=$devid"
     echo "KEYBOX_LOCAL_CERTS=$certs"
     echo "KEYBOX_LOCAL_KEYALG=$keyalg"
+    echo "KEYBOX_SOURCE=$(keybox_source)"
+
+    # v2.9.0：device 模式（本机 RKP 签发）不做服务端比对 —— 服务端 keybox 只给 remote 模式用，
+    # 两者互不冲突；直接返回本地信息，避免 UI 误报「不一致」。
+    if [ "$(keybox_source)" = "device" ]; then
+        echo "KEYBOX_SERVER_SHA="
+        echo "KEYBOX_JSON_BEGIN"
+        echo '{"device_mode":true}'
+        echo "KEYBOX_JSON_END"
+        return 0
+    fi
 
     mkdir -p "$TMP"
     rm -f "$TMP/kbreport.json"
