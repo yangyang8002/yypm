@@ -1,9 +1,9 @@
 {
-  "version": "v2.9.0",
-  "version_code": 300,
+  "version": "v2.9.1",
+  "version_code": 301,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-28 18:01:05",
+    "updated_at": "2026-12-28 21:40:03",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-28 18:01:05",
+      "checked_at": "2026-12-28 21:40:03",
       "min_not_after": "2040-04-08",
       "days_remaining": 4849,
       "cert_count": 6,
@@ -114,11 +114,11 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxhub/keybox_a6e48577ba",
-        "sha256": "e4e29f90816c96140b1fb87b9c76c8b9472e20fbfe7cc464c308683edba35355",
+        "source": "keyboxhub/keybox_aa02a166fc",
+        "sha256": "e0939826df3089fe995c6c07f669b79359c4dc6746d6047bdf0c59cfc564999a",
         "size": 0,
-        "days_remaining": 1103,
-        "min_not_after": "2030-01-05"
+        "days_remaining": 1215,
+        "min_not_after": "2030-04-27"
       }
     ],
     "revocation": {
@@ -133,13 +133,13 @@
     "sign_public": "4+b3y4zvxtwJrNYDvD/1sCOy+rABnw5AbD3ivXpSg+E="
   },
   "module": {
-    "sha256": "bbfdc89c659a25ba6a1a6e95741828fc059b7e2c451e5556d1aa7d456ce6ba80",
-    "size": 921971,
+    "sha256": "9e8e71288a3e74d086c36f698c627eeb188f3256b887a10b23cb464491caf40e",
+    "size": 922517,
     "url": "https://github.com/yangyang8002/yypm/releases/download/mirror/module.zip",
-    "signature": "4Fof7/fEkSRY6RQ3yMHurr1l6XtwFJDTX3b/+VbMzlHgtWVe8aO3H4MAIJ/nReVNU/LnVQMz0zVQ8/bwMhVRAA=="
+    "signature": "iE8F4oNu2SALBIMOjEmgBm3LOn1+d6WsNFTZ5PEi7mv2EAQivQi7QSTQOul6JAfdyR64p5AXFoYTwNhceUaBCw=="
   },
   "server": {
-    "updated_at": "2026-12-28 18:01:05",
+    "updated_at": "2026-12-28 21:40:03",
     "revoked_count": 517,
     "sources": [
       {
