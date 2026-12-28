@@ -3,7 +3,7 @@
   "version_code": 300,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-28 06:00:23",
+    "updated_at": "2026-12-28 10:06:38",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-28 06:00:23",
+      "checked_at": "2026-12-28 10:06:38",
       "min_not_after": "2040-04-08",
       "days_remaining": 4849,
       "cert_count": 6,
@@ -139,13 +139,13 @@
     "signature": "4Fof7/fEkSRY6RQ3yMHurr1l6XtwFJDTX3b/+VbMzlHgtWVe8aO3H4MAIJ/nReVNU/LnVQMz0zVQ8/bwMhVRAA=="
   },
   "server": {
-    "updated_at": "2026-12-28 06:00:23",
+    "updated_at": "2026-12-28 10:06:38",
     "revoked_count": 517,
     "sources": [
       {
         "source": "yurikey",
         "ok": false,
-        "why": "没有一条完整的有效证书链"
+        "why": "下载失败"
       },
       {
         "source": "integritybox",
