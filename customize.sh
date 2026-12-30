@@ -45,19 +45,19 @@ if [ -f "$d/common.sh" ]; then
 fi
 
 # ---- Android 版本适配提示 ----
-# 适配 Android 13-17（API 33-37）。只提示、不拦截：低版本多数功能仍可用，
+# 适配 Android 13-18（API 33-38，含 Android 18 beta）。只提示、不拦截：低版本多数功能仍可用，
 # 硬拦会误伤那些其实跑得动的设备。
 SDK=$(getprop ro.build.version.sdk 2>/dev/null | tr -d ' \r')
 if [ -n "$SDK" ]; then
     REL=$(getprop ro.build.version.release 2>/dev/null | tr -d ' \r')
     if [ "$SDK" -lt 33 ] 2>/dev/null; then
-        echo "  [!] 本模块适配 Android 13-17（API 33-37），当前是 Android $REL (API $SDK)"
+        echo "  [!] 本模块适配 Android 13-18（API 33-38），当前是 Android $REL (API $SDK)"
         echo "      低版本缺少 app_process / resetprop 的现代行为，部分功能可能不可用。"
     elif [ "$SDK" -gt 37 ] 2>/dev/null; then
-        echo "  [!] 当前是 Android $REL (API $SDK)，高于已验证的 Android 17（API 37）"
+        echo "  [!] 当前是 Android $REL (API $SDK)，高于已验证的 Android 18（API 38）"
         echo "      可能有兼容问题，遇到异常请反馈。"
     else
-        echo "  [✓] 系统版本 Android $REL (API $SDK)，在适配范围内（Android 13-17）"
+        echo "  [✓] 系统版本 Android $REL (API $SDK)，在适配范围内（Android 13-18）"
     fi
 fi
 

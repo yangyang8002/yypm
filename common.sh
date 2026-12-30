@@ -13,14 +13,15 @@ MODDIR="${MODDIR:-/data/adb/modules/yypm}"
 DATA_DIR="/data/adb/yypm"
 CONFIG="$DATA_DIR/config.prop"
 # ---- 适配的 Android 版本 ----
-# 适配范围：Android 13 (API 33) ~ Android 17 (API 37)。
+# 适配范围：Android 13 (API 33) ~ Android 18 (API 38)。
 # 依赖的系统能力：
 #   app_process   —— appinfo.dex 跑在它上面（按 app_process64 -> app_process -> app_process32 探测）
 #   resetprop     —— 属性伪装（KernelSU / Magisk 提供）
 #   （v2.8.7 起不再用 pm hide：隐藏一律 HMA-OSS 查询级，应用保持可正常打开）
-# 低于 API 33 时这些能力的现代行为不齐，不保证可用；高于 API 37 属未验证区间。
+# 低于 API 33 时这些能力的现代行为不齐，不保证可用；高于 API 38 属未验证区间。
+# v2.9.2：纳入 Android 18 beta（API 38）。
 SDK_MIN=33
-SDK_MAX=37
+SDK_MAX=38
 
 sdk_now() { getprop ro.build.version.sdk 2>/dev/null | tr -d ' \r'; }
 
@@ -48,9 +49,9 @@ sdk_report() {
     echo "SDK_MAX=$SDK_MAX"
     echo "SDK_STATE=$st"
     case "$st" in
-        ok)  echo "SDK_TEXT=在适配范围内（Android 13-17）" ;;
+        ok)  echo "SDK_TEXT=在适配范围内（Android 13-18）" ;;
         old) echo "SDK_TEXT=低于适配范围（需要 Android 13 / API 33 及以上），不保证可用" ;;
-        new) echo "SDK_TEXT=高于已验证范围（Android 17 / API 37），可能有兼容问题" ;;
+        new) echo "SDK_TEXT=高于已验证范围（Android 18 / API 38），可能有兼容问题" ;;
         *)   echo "SDK_TEXT=读不到系统版本" ;;
     esac
 }

@@ -36,7 +36,7 @@ keybox 不随模块分发，而是由服务端从多个公开上游源拉取、�
 
 | 项目 | 要求 |
 |---|---|
-| Android | **13 ~ 17（API 33 ~ 37）** |
+| Android | **13 ~ 18（API 33 ~ 38）**（含 Android 18 beta / API 38） |
 | 框架 | KernelSU（也兼容 Magisk） |
 | 架构 | arm64（`verify_tool` 与 `appinfo.dex` 都只带 arm64） |
 | 宿主模块 | TrickyStore 或 TEESimulator-RS |

@@ -731,9 +731,9 @@ html[data-lockdown="1"] #acBanner{
   <div class="row"><span class="k">系统版本</span><span class="v" id="sdkLabel">-</span></div>
   <div class="row"><span class="k">适配范围</span><span class="v" id="sdkState">-</span></div>
   <details class="fold"><summary><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg>查看适配范围与依赖</summary>
-  <div class="fd"><p class="note">本模块适配 <b>Android 13-17（API 33-37）</b>。它依赖 app_process（应用名解析）、
+  <div class="fd"><p class="note">本模块适配 <b>Android 13-18（API 33-38）</b>。它依赖 app_process（应用名解析）、
 pm hide（隐藏应用列表）和 resetprop（属性伪装）；低于 Android 13 时这些能力的现代行为不齐，
-高于 Android 17 属未验证区间。超出范围只会提示，不会阻止使用。</p></div></details>
+高于 Android 18 属未验证区间。超出范围只会提示，不会阻止使用。</p></div></details>
 <p class="note">指纹用于自检 pubkey.b64 是否被替换。轮换密钥时把新公钥放进模块目录，
   并在配置里设置 <b>pubkey_use</b> 指向新文件名。</p>
 </div>
@@ -1705,7 +1705,7 @@ function appsRender(){
 }
 
 // ---- Android 版本适配 ----
-// 适配 Android 13-17（API 33-37）。只提示不拦截：低版本多数功能仍可用。
+// 适配 Android 13-18（API 33-38）。只提示不拦截：低版本多数功能仍可用。
 async function sdkLoad(){
   try{
     var r=await execT(MODDIR+'/webui.sh sdk',20000);
