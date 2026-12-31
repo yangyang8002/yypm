@@ -3,7 +3,7 @@
   "version_code": 302,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2026-12-31 11:30:14",
+    "updated_at": "2026-12-31 20:00:31",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2026-12-31 11:30:14",
+      "checked_at": "2026-12-31 20:00:31",
       "min_not_after": "2040-04-08",
       "days_remaining": 4846,
       "cert_count": 6,
@@ -122,11 +122,11 @@
       }
     ],
     "revocation": {
-      "source": "purainity(缓存)",
-      "count": 517,
+      "source": "kimmyxyc(缓存)",
+      "count": 413,
       "fresh": true,
-      "fetched_at": 1798615803,
-      "checked": 517,
+      "fetched_at": 1798705807,
+      "checked": 413,
       "tried": []
     },
     "signature": "VecuiNmqbIvInAf+8pM4KF+bHyyL8S4tO82UbODg7cVHJ9ss01NNXh+gL7Jo3x/L8giSv3i1+BvUuOSLfsu7Bw==",
@@ -139,8 +139,8 @@
     "signature": "ERXfnXdP53yEIDIKAipSAwzaIyaT7G6Jdy/xePzrmjtFgb+5QNU0XR5/jKCj72oZhOTIOS2w04bysDWS4eILBQ=="
   },
   "server": {
-    "updated_at": "2026-12-31 11:30:14",
-    "revoked_count": 517,
+    "updated_at": "2026-12-31 20:00:31",
+    "revoked_count": 413,
     "sources": [
       {
         "source": "yurikey",
