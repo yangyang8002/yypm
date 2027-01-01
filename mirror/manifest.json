@@ -3,7 +3,7 @@
   "version_code": 302,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2027-01-01 17:36:05",
+    "updated_at": "2027-01-02 01:41:56",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,7 +13,7 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2027-01-01 17:36:05",
+      "checked_at": "2027-01-02 01:41:56",
       "min_not_after": "2040-04-08",
       "days_remaining": 4845,
       "cert_count": 6,
@@ -114,11 +114,18 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxstatus/1120",
-        "sha256": "3a6da8f88f878df87b0803a8b39dec5265e7efc6e2f9bb0bd64d029883f2f3bb",
-        "size": 12712,
-        "days_remaining": 4845,
-        "min_not_after": "2040-04-08"
+        "source": "keyboxstatus/2alL1ky",
+        "sha256": "40b03d74e4bf0ece6dda71dd24dafe04b9511bf7b5cb0c575b0f825fdab0c79c",
+        "size": 0,
+        "days_remaining": 1364,
+        "min_not_after": "2030-09-27"
+      },
+      {
+        "source": "keyboxhub/keybox_049fd11f75",
+        "sha256": "54fba248b9480b1c1c63eab320ea7ee229bd0c745c487e24a0a904fca7974800",
+        "size": 0,
+        "days_remaining": 1211,
+        "min_not_after": "2030-04-27"
       }
     ],
     "revocation": {
@@ -139,7 +146,7 @@
     "signature": "ERXfnXdP53yEIDIKAipSAwzaIyaT7G6Jdy/xePzrmjtFgb+5QNU0XR5/jKCj72oZhOTIOS2w04bysDWS4eILBQ=="
   },
   "server": {
-    "updated_at": "2027-01-01 17:36:05",
+    "updated_at": "2027-01-02 01:41:56",
     "revoked_count": 517,
     "sources": [
       {
@@ -163,14 +170,14 @@
         "why": "目录取样失败"
       },
       {
-        "source": "keyboxstatus/1120",
-        "ok": true,
-        "why": ""
+        "source": "keyboxstatus",
+        "ok": false,
+        "why": "目录取样失败"
       }
     ],
     "candidate_count": 6,
-    "valid_count": 2,
-    "upstream_valid": 1,
+    "valid_count": 1,
+    "upstream_valid": 0,
     "pinned": true
   }
 }
