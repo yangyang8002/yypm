@@ -3,7 +3,7 @@
   "version_code": 302,
   "base_url": "https://yangyang8002.xin/api/kernelsu/module",
   "keybox": {
-    "updated_at": "2027-01-01 04:00:17",
+    "updated_at": "2027-01-01 09:30:37",
     "source": "pinned",
     "size": 12713,
     "sha256": "bb72001d8161618aeb0ceeca8d9f8965d15fa70c8c44b47e2c7e450a40e77353",
@@ -13,9 +13,9 @@
       "ok": true,
       "reasons": [],
       "warnings": [],
-      "checked_at": "2027-01-01 04:00:17",
+      "checked_at": "2027-01-01 09:30:37",
       "min_not_after": "2040-04-08",
-      "days_remaining": 4846,
+      "days_remaining": 4845,
       "cert_count": 6,
       "serial_count": 5,
       "serials": [
@@ -114,18 +114,11 @@
     },
     "fallbacks": [
       {
-        "source": "keyboxstatus/8qnsDAYP",
-        "sha256": "910cd2e3f4e64b286059c76fbeb8c40314400f84b19e7492d3874c65c9b1a03a",
-        "size": 12726,
-        "days_remaining": 1472,
-        "min_not_after": "2031-01-12"
-      },
-      {
-        "source": "keyboxhub/keybox_030632113e",
-        "sha256": "34a33557117ce1b4e0c4e5fbc8ac237ced6bd248ab0a8d1ce4b5463c35dfd22e",
-        "size": 4552,
-        "days_remaining": 1255,
-        "min_not_after": "2030-06-09"
+        "source": "keyboxstatus/1120",
+        "sha256": "3a6da8f88f878df87b0803a8b39dec5265e7efc6e2f9bb0bd64d029883f2f3bb",
+        "size": 12712,
+        "days_remaining": 4845,
+        "min_not_after": "2040-04-08"
       }
     ],
     "revocation": {
@@ -146,13 +139,13 @@
     "signature": "ERXfnXdP53yEIDIKAipSAwzaIyaT7G6Jdy/xePzrmjtFgb+5QNU0XR5/jKCj72oZhOTIOS2w04bysDWS4eILBQ=="
   },
   "server": {
-    "updated_at": "2027-01-01 04:00:17",
+    "updated_at": "2027-01-01 09:30:37",
     "revoked_count": 413,
     "sources": [
       {
         "source": "yurikey",
         "ok": false,
-        "why": "下载失败"
+        "why": "没有一条完整的有效证书链"
       },
       {
         "source": "integritybox",
@@ -165,19 +158,19 @@
         "why": "下载失败"
       },
       {
-        "source": "keyboxhub/keybox_030632113e",
-        "ok": true,
-        "why": ""
+        "source": "keyboxhub",
+        "ok": false,
+        "why": "目录取样失败"
       },
       {
-        "source": "keyboxstatus/8qnsDAYP",
+        "source": "keyboxstatus/1120",
         "ok": true,
         "why": ""
       }
     ],
     "candidate_count": 6,
-    "valid_count": 3,
-    "upstream_valid": 2,
+    "valid_count": 2,
+    "upstream_valid": 1,
     "pinned": true
   }
 }
